@@ -1,19 +1,3 @@
-# Fuseki stuck on its TDB2 lock
-#
-# Why: TDB2 is single-writer and guards the dataset with an on-disk lock on the Azure Files share.
-# A rollout that starts a new Fuseki while the old one still holds it deadlocks: the new replica
-# crash-loops on the lock and the old revision is never retired. Twice this ran ~3 days unnoticed.
-# With the image's lock handover (fuseki_lock_handover), the new replica waits instead, and the
-# wait normally ends 1-4 minutes after the old one stops; if it doesn't, it gives up and logs
-# "fuseki-entrypoint: state=failed".
-#
-# Signal: Fuseki's own console lines. "Failed to get a lock" is TDB2's message; the supervisor logs
-# "state=failed" when it gives up (lock timeout, start timeout, or Fuseki dying). A normal handover
-# produces lock lines for a few minutes only, so the alert needs them in three consecutive 5-minute
-# windows (15+ minutes).
-#
-# Gated per env: only where the tool stack runs Fuseki.
-
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "fuseki_lock_stuck" {
   count = var.enable_fuseki_lock_alert ? 1 : 0
 

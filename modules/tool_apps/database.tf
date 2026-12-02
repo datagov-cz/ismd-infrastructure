@@ -114,9 +114,7 @@ resource "azurerm_container_app" "fuseki" {
   }
 
   template {
-    min_replicas = var.min_replicas
-    # Time between SIGTERM and SIGKILL. The supervisor forwards SIGTERM so Fuseki closes the dataset
-    # and releases the TDB2 lock; the 30 s default can cut that off. null keeps today's template.
+    min_replicas                     = var.min_replicas
     termination_grace_period_seconds = var.fuseki_lock_handover ? 120 : null
     # LOAD-BEARING — do not scale above 1. This is a data-integrity constraint, not
     # a cost choice. Fuseki stores TDB2 on the Azure Files share mounted below, and
@@ -176,11 +174,6 @@ resource "azurerm_container_app" "fuseki" {
         path = "/opt/fuseki/run/databases"
       }
 
-      # Probe target. With fuseki_lock_handover, the image's health endpoint on 3031 answers 200
-      # while Fuseki waits for the TDB2 lock or loads, then passes /$/ping through. Without it,
-      # Fuseki's own /$/ping. The cold-start budget then lives in the image
-      # (FUSEKI_START_WAIT_SECONDS) and the probes below simply never see a failure meanwhile.
-      #
       # Generous startup grace so cold-start AzureFile mount + JVM warmup don't
       # cascade into liveness restarts.
       # Note: Container Apps caps failure_count_threshold at 30. Using 60s
