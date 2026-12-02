@@ -5,6 +5,11 @@ output "backend_kv_identity_principal_id" {
   value       = azurerm_user_assigned_identity.backend_kv.principal_id
 }
 
+output "fuseki_kv_identity_principal_id" {
+  description = "Principal (object) id of Fuseki's KV identity. Null until fuseki_password_kv_secret_id is set. Grant it Get on the per-env vault (environments/<env>/keyvault.tf)."
+  value       = length(azurerm_user_assigned_identity.fuseki_kv) > 0 ? azurerm_user_assigned_identity.fuseki_kv[0].principal_id : null
+}
+
 output "frontend_kv_identity_principal_id" {
   description = "Principal (object) id of the frontend's dedicated KV identity. Grant it 'get' on the per-env vault's secrets (done in environments/<env>/keyvault.tf)."
   value       = azurerm_user_assigned_identity.frontend_kv.principal_id

@@ -110,3 +110,29 @@ variable "fuseki_jvm_args" {
   default     = ""
 }
 
+# Fuseki basic auth. One shared account; the backend sends it, Fuseki enforces it.
+# Order per env: set the secret id first (backend gets credentials, Fuseki
+# stays open), then flip fuseki_auth_enforced. The reverse order breaks every Fuseki call.
+variable "fuseki_username" {
+  description = "Basic-auth user shared by the backend and Fuseki. Not secret. Only A-Z a-z 0-9 _ - (the Fuseki image refuses anything else)."
+  type        = string
+  default     = "ismd"
+}
+
+variable "fuseki_password_kv_secret_id" {
+  description = "Versionless KV secret id of the Fuseki password. Empty = no credentials anywhere, today's open Fuseki. Set = the backend sends them and the Fuseki KV identity is created."
+  type        = string
+  default     = ""
+}
+
+variable "fuseki_auth_enforced" {
+  description = "Fuseki gets the credential and FUSEKI_AUTH_REQUIRED=true, so it rejects anonymous calls and refuses to start without it. Needs fuseki_password_kv_secret_id, and the backend already deployed with it. Changing this creates a Fuseki revision (TDB2 lock: deactivate the old one first)."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.fuseki_auth_enforced || var.fuseki_password_kv_secret_id != ""
+    error_message = "fuseki_auth_enforced needs fuseki_password_kv_secret_id."
+  }
+}
+

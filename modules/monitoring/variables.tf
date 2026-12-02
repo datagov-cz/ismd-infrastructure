@@ -173,6 +173,12 @@ variable "enable_notification_switch" {
   default     = false
 }
 
+variable "enable_fuseki_auth_alert" {
+  description = "Create the alert on the tool backend's 'Fuseki HTTP error (status 401)' log line. Turn on where Fuseki basic auth is configured, before it is enforced."
+  type        = bool
+  default     = false
+}
+
 variable "suppress_notifications" {
   description = "Suppress notifications for every alert in resource_group_name except al-dia-service-health. true while the environment is switched off. Needs enable_notification_switch."
   type        = bool

@@ -322,6 +322,18 @@ variable "tool_esbirka_api_key_kv_secret_id" {
   default     = ""
 }
 
+variable "tool_fuseki_password_kv_secret_id" {
+  description = "Versionless KV secret id of the Fuseki basic-auth password in the per-env vault. Empty = open Fuseki, no backend credentials."
+  type        = string
+  default     = ""
+}
+
+variable "tool_fuseki_auth_enforced" {
+  description = "Fuseki enforces the login (needs tool_fuseki_password_kv_secret_id, backend deployed with it first). Creates a Fuseki revision."
+  type        = bool
+  default     = false
+}
+
 variable "tool_frontend_app_insights_kv_secret_id" {
   description = "Class A: KV secret id for the tool frontend's app-insights connection string. Empty = inline. Set via .env.<env>."
   type        = string

@@ -256,6 +256,10 @@ module "tool_apps" {
   fuseki_memory   = "3Gi"
   fuseki_jvm_args = "-Xmx2g"
 
+  # Fuseki basic auth: set the secret id first, enforce once Fuseki runs an image with the login wrapper.
+  fuseki_password_kv_secret_id = var.tool_fuseki_password_kv_secret_id
+  fuseki_auth_enforced         = var.tool_fuseki_auth_enforced
+
   # The server lives in module.postgres; this module only creates its databases.
   postgres_server_id = module.postgres[0].server_id
   postgres_fqdn      = module.postgres[0].fqdn
@@ -441,6 +445,9 @@ module "monitoring" {
   uptime_enabled             = var.dev_enabled
   enable_notification_switch = true
   suppress_notifications     = !var.dev_enabled
+
+  # Watches the backend's Fuseki 401s; on before Fuseki enforces its login.
+  enable_fuseki_auth_alert = true
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   log_analytics_daily_cap_gb       = 1 # must match module.shared

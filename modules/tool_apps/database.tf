@@ -62,6 +62,28 @@ resource "azurerm_container_app_environment_storage" "fuseki" {
   access_key                   = azurerm_storage_account.fuseki[0].primary_access_key
   access_mode                  = "ReadWrite"
 }
+locals {
+  fuseki_auth_configured = var.deploy_fuseki && var.fuseki_password_kv_secret_id != ""
+  fuseki_auth_enforced   = local.fuseki_auth_configured && var.fuseki_auth_enforced
+}
+
+# Fuseki's own identity for reading fuseki-password from the per-env vault. Created as soon as
+# the secret id is set, but attached to the app only when enforcement is on, so its access
+# policy (environments/<env>/keyvault.tf) is in place before Fuseki ever validates the reference.
+resource "azurerm_user_assigned_identity" "fuseki_kv" {
+  count               = local.fuseki_auth_configured ? 1 : 0
+  name                = "ismd-tool-fuseki-kv-${var.environment}"
+  resource_group_name = var.resource_group_name
+  location            = var.location
+
+  tags = {
+    Environment = var.environment
+    Application = "Tool"
+    Component   = "Fuseki-KV"
+    ManagedBy   = "Terraform"
+  }
+}
+
 # Fuseki Container App for Tool
 resource "azurerm_container_app" "fuseki" {
   count                        = var.deploy_fuseki ? 1 : 0
@@ -71,6 +93,23 @@ resource "azurerm_container_app" "fuseki" {
   revision_mode                = "Single"
 
   workload_profile_name = var.workload_profile_name
+
+  dynamic "identity" {
+    for_each = local.fuseki_auth_enforced ? [1] : []
+    content {
+      type         = "UserAssigned"
+      identity_ids = [azurerm_user_assigned_identity.fuseki_kv[0].id]
+    }
+  }
+
+  dynamic "secret" {
+    for_each = local.fuseki_auth_enforced ? [1] : []
+    content {
+      name                = "fuseki-password"
+      key_vault_secret_id = var.fuseki_password_kv_secret_id
+      identity            = azurerm_user_assigned_identity.fuseki_kv[0].id
+    }
+  }
 
   template {
     min_replicas = var.min_replicas
@@ -100,6 +139,30 @@ resource "azurerm_container_app" "fuseki" {
         content {
           name  = "JVM_ARGS"
           value = env.value
+        }
+      }
+
+      # Read by docker/fuseki/fuseki-entrypoint.sh in ismd-tool-backend, which writes shiro.ini.
+      # FUSEKI_AUTH_REQUIRED makes a missing secret fail closed instead of starting open.
+      dynamic "env" {
+        for_each = local.fuseki_auth_enforced ? [1] : []
+        content {
+          name  = "FUSEKI_USERNAME"
+          value = var.fuseki_username
+        }
+      }
+      dynamic "env" {
+        for_each = local.fuseki_auth_enforced ? [1] : []
+        content {
+          name        = "FUSEKI_PASSWORD"
+          secret_name = "fuseki-password"
+        }
+      }
+      dynamic "env" {
+        for_each = local.fuseki_auth_enforced ? [1] : []
+        content {
+          name  = "FUSEKI_AUTH_REQUIRED"
+          value = "true"
         }
       }
 
