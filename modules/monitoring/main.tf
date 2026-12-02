@@ -25,6 +25,7 @@ locals {
       "postgres-storage-high", "postgres-connection-failures",
       "appgw-backend-unhealthy", "appgw-5xx", "availability",
       "la-ingestion-near-cap", "ghcr-pull-failure", "fuseki-auth-failure",
+      "fuseki-lock-stuck",
     ] : slug => " <a href=\"${local.runbook_url_base}${slug}.md\">📖 Runbook</a>"
   }
 

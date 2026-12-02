@@ -65,6 +65,8 @@ resource "azurerm_container_app_environment_storage" "fuseki" {
 locals {
   fuseki_auth_configured = var.deploy_fuseki && var.fuseki_password_kv_secret_id != ""
   fuseki_auth_enforced   = local.fuseki_auth_configured && var.fuseki_auth_enforced
+  fuseki_probe_port      = var.fuseki_lock_handover ? 3031 : 3030
+  fuseki_probe_path      = var.fuseki_lock_handover ? "/" : "/$/ping"
 }
 
 # Fuseki's own identity for reading fuseki-password from the per-env vault. Created as soon as
@@ -112,7 +114,8 @@ resource "azurerm_container_app" "fuseki" {
   }
 
   template {
-    min_replicas = var.min_replicas
+    min_replicas                     = var.min_replicas
+    termination_grace_period_seconds = var.fuseki_lock_handover ? 120 : null
     # LOAD-BEARING — do not scale above 1. This is a data-integrity constraint, not
     # a cost choice. Fuseki stores TDB2 on the Azure Files share mounted below, and
     # TDB2 is strictly single-writer: it guards the dataset with an on-disk lock.
@@ -178,8 +181,8 @@ resource "azurerm_container_app" "fuseki" {
       # cold-start gap with margin.
       startup_probe {
         transport               = "HTTP"
-        port                    = 3030
-        path                    = "/$/ping"
+        port                    = local.fuseki_probe_port
+        path                    = local.fuseki_probe_path
         interval_seconds        = 60
         failure_count_threshold = 30
         timeout                 = 5
@@ -187,15 +190,15 @@ resource "azurerm_container_app" "fuseki" {
 
       liveness_probe {
         transport        = "HTTP"
-        port             = 3030
-        path             = "/$/ping"
+        port             = local.fuseki_probe_port
+        path             = local.fuseki_probe_path
         interval_seconds = 30
       }
 
       readiness_probe {
         transport        = "HTTP"
-        port             = 3030
-        path             = "/$/ping"
+        port             = local.fuseki_probe_port
+        path             = local.fuseki_probe_path
         interval_seconds = 10
       }
     }
