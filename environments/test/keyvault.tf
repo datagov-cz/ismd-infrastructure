@@ -71,6 +71,19 @@ resource "azurerm_key_vault_access_policy" "tool_backend" {
   secret_permissions = ["Get", "List"]
 }
 
+# Fuseki's KV identity, for fuseki-password. Exists from the moment the secret id is set, while
+# the identity is still unattached, so the grant is in place before fuseki_auth_enforced makes
+# Fuseki validate the reference. Get only: the reference names one secret.
+resource "azurerm_key_vault_access_policy" "tool_fuseki" {
+  count = var.deploy_tool_apps && var.tool_fuseki_password_kv_secret_id != "" ? 1 : 0
+
+  key_vault_id = azurerm_key_vault.env.id
+  tenant_id    = data.azurerm_client_config.current.tenant_id
+  object_id    = module.tool_apps[0].fuseki_kv_identity_principal_id
+
+  secret_permissions = ["Get"]
+}
+
 # The e-Sbirka API key is one key shared by every env, so it lives in the global vault.
 # Same two-phase ordering as above: this grant is applied before the tfvars reference.
 # A policy covers the whole vault, so Get also reaches the gateway cert's secret path;

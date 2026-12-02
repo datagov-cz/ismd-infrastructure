@@ -177,6 +177,22 @@ resource "azurerm_container_app" "backend" {
           secret_name = "esbirka-api-key"
         }
       }
+      # Fuseki basic auth. The backend answers Fuseki's 401 challenge, so these are harmless
+      # against a still-open Fuseki: set them before fuseki_auth_enforced, never after.
+      dynamic "env" {
+        for_each = local.fuseki_auth_configured ? [1] : []
+        content {
+          name  = "FUSEKI_USERNAME"
+          value = var.fuseki_username
+        }
+      }
+      dynamic "env" {
+        for_each = local.fuseki_auth_configured ? [1] : []
+        content {
+          name        = "FUSEKI_PASSWORD"
+          secret_name = "fuseki-password"
+        }
+      }
       env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
         secret_name = "app-insights-connection-string"
@@ -290,6 +306,16 @@ resource "azurerm_container_app" "backend" {
     content {
       name                = "esbirka-api-key"
       key_vault_secret_id = var.esbirka_api_key_kv_secret_id
+      identity            = azurerm_user_assigned_identity.backend_kv.id
+    }
+  }
+
+  # Read with the backend's existing identity, which already holds Get/List on the per-env vault.
+  dynamic "secret" {
+    for_each = local.fuseki_auth_configured ? [1] : []
+    content {
+      name                = "fuseki-password"
+      key_vault_secret_id = var.fuseki_password_kv_secret_id
       identity            = azurerm_user_assigned_identity.backend_kv.id
     }
   }

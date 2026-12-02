@@ -120,6 +120,8 @@ module "dev" {
   tool_postgres_password_kv_secret_id      = var.tool_postgres_password_kv_secret_id
   tool_keycloak_client_secret_kv_secret_id = var.tool_keycloak_client_secret_kv_secret_id
   tool_esbirka_api_key_kv_secret_id        = var.tool_esbirka_api_key_kv_secret_id
+  tool_fuseki_password_kv_secret_id        = var.tool_fuseki_password_kv_secret_id
+  tool_fuseki_auth_enforced                = var.tool_fuseki_auth_enforced
 
   tool_frontend_app_insights_kv_secret_id           = var.tool_frontend_app_insights_kv_secret_id
   tool_frontend_nextauth_secret_kv_secret_id        = var.tool_frontend_nextauth_secret_kv_secret_id
@@ -277,6 +279,8 @@ module "test" {
   tool_postgres_password_kv_secret_id      = var.tool_postgres_password_kv_secret_id
   tool_keycloak_client_secret_kv_secret_id = var.tool_keycloak_client_secret_kv_secret_id
   tool_esbirka_api_key_kv_secret_id        = var.tool_esbirka_api_key_kv_secret_id
+  tool_fuseki_password_kv_secret_id        = var.tool_fuseki_password_kv_secret_id
+  tool_fuseki_auth_enforced                = var.tool_fuseki_auth_enforced
 
   tool_frontend_app_insights_kv_secret_id           = var.tool_frontend_app_insights_kv_secret_id
   tool_frontend_nextauth_secret_kv_secret_id        = var.tool_frontend_nextauth_secret_kv_secret_id
