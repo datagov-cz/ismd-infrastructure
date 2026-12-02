@@ -179,6 +179,12 @@ variable "enable_fuseki_auth_alert" {
   default     = false
 }
 
+variable "enable_fuseki_lock_alert" {
+  description = "Create the alert on Fuseki failing to get its TDB2/Lucene lock for 15+ minutes. Turn on where the tool stack runs Fuseki."
+  type        = bool
+  default     = false
+}
+
 variable "suppress_notifications" {
   description = "Suppress notifications for every alert in resource_group_name except al-dia-service-health. true while the environment is switched off. Needs enable_notification_switch."
   type        = bool

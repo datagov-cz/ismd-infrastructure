@@ -334,6 +334,12 @@ variable "tool_fuseki_auth_enforced" {
   default     = false
 }
 
+variable "tool_fuseki_lock_handover" {
+  description = "Probe Fuseki on the image's lock-handover health endpoint and give it 120 s to shut down, so a rollout no longer deadlocks on the TDB2 lock. Needs a Fuseki image with fuseki-supervise.sh. Creates a Fuseki revision."
+  type        = bool
+  default     = false
+}
+
 variable "tool_frontend_app_insights_kv_secret_id" {
   description = "Class A: KV secret id for the tool frontend's app-insights connection string. Empty = inline. Set via .env.<env>."
   type        = string

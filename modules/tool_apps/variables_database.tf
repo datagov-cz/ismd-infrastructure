@@ -125,6 +125,12 @@ variable "fuseki_password_kv_secret_id" {
   default     = ""
 }
 
+variable "fuseki_lock_handover" {
+  description = "Probe Fuseki on the image's health endpoint (3031) instead of /$/ping, and give it 120 s to shut down. Needs a Fuseki image with fuseki-supervise.sh: it reports ready while waiting for the TDB2 lock, so a rollout stops the old revision instead of deadlocking. Changing this creates a Fuseki revision; with the old image still running, that one rollout hits the lock (deactivate the old revision first)."
+  type        = bool
+  default     = false
+}
+
 variable "fuseki_auth_enforced" {
   description = "Fuseki gets the credential and FUSEKI_AUTH_REQUIRED=true, so it rejects anonymous calls and refuses to start without it. Needs fuseki_password_kv_secret_id, and the backend already deployed with it. Changing this creates a Fuseki revision (TDB2 lock: deactivate the old one first)."
   type        = bool

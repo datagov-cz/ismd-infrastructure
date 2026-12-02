@@ -118,9 +118,9 @@ resource "azurerm_application_insights" "shared" {
   workspace_id        = azurerm_log_analytics_workspace.shared.id
   application_type    = "web"
 
-  daily_data_cap_in_gb                  = var.app_insights_daily_cap_gb
-  daily_data_cap_notifications_enabled  = true
-  retention_in_days                     = 30
+  daily_data_cap_in_gb                 = var.app_insights_daily_cap_gb
+  daily_data_cap_notifications_enabled = true
+  retention_in_days                    = 30
 
   lifecycle {
     prevent_destroy = true

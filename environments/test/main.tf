@@ -229,6 +229,9 @@ module "tool_apps" {
   fuseki_password_kv_secret_id = var.tool_fuseki_password_kv_secret_id
   fuseki_auth_enforced         = var.tool_fuseki_auth_enforced
 
+  # Probes on the image's lock-handover endpoint; flip once Fuseki's image has fuseki-supervise.sh.
+  fuseki_lock_handover = var.tool_fuseki_lock_handover
+
   # The server lives in module.postgres; this module only creates its databases.
   postgres_server_id = module.postgres[0].server_id
   postgres_fqdn      = module.postgres[0].fqdn
@@ -319,6 +322,9 @@ module "monitoring" {
 
   # Watches the backend's Fuseki 401s; on before Fuseki enforces its login.
   enable_fuseki_auth_alert = true
+
+  # Fuseki stuck on its TDB2 lock for 15+ minutes (deadlocked rollout, or a handover that never completes).
+  enable_fuseki_lock_alert = true
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   application_insights_id          = module.shared.app_insights_id
