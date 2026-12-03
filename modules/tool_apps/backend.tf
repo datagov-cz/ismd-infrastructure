@@ -205,15 +205,11 @@ resource "azurerm_container_app" "backend" {
       # it false until their jar-bearing images ship.
       # Lost in the nb/recovery restore (the variable survived, these blocks did
       # not) — restored 2026-08-12 so code matches the deployed DEV backend.
-      # JVM heap: without a flag the JVM takes 25% of the 1Gi container (~248 MB).
-      # 50% leaves ~500 MB for metaspace, threads and the App Insights agent
-      # (non-heap measured ~230 MB on DEV, 2026-11-19). Always set; the agent
-      # flag is prepended only where enable_app_insights_agent is on.
       env {
         name = "JAVA_TOOL_OPTIONS"
         value = join(" ", compact([
           var.enable_app_insights_agent ? "-javaagent:/app/applicationinsights-agent.jar" : "",
-          "-XX:MaxRAMPercentage=50",
+          "-XX:MaxRAMPercentage=70",
         ]))
       }
       dynamic "env" {
