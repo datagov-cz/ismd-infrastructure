@@ -96,6 +96,7 @@ tool_keycloak_client_secret_kv_secret_id          = "https://ismd-kv-dev.vault.a
 tool_esbirka_api_key_kv_secret_id                 = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
 tool_fuseki_password_kv_secret_id                 = "https://ismd-kv-dev.vault.azure.net/secrets/fuseki-password"
 tool_fuseki_lock_handover                         = true
+tool_fuseki_auth_enforced                         = true
 tool_frontend_app_insights_kv_secret_id           = "https://ismd-kv-dev.vault.azure.net/secrets/app-insights-connection-string"
 tool_frontend_nextauth_secret_kv_secret_id        = "https://ismd-kv-dev.vault.azure.net/secrets/nextauth-secret"
 tool_frontend_keycloak_client_secret_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/secrets/keycloak-client-secret"
