@@ -158,16 +158,13 @@ resource "azurerm_container_app_environment" "shared" {
     }
   }
 
-  # Without the dedicated profile the Consumption one must be declared: removing
-  # every workload_profile block forces azurerm to recreate the environment,
-  # which prevent_destroy blocks. Move all apps off "default" in an earlier
-  # apply — Azure rejects removing a profile that apps still run on.
-  dynamic "workload_profile" {
-    for_each = var.dedicated_workload_profile ? [] : [1]
-    content {
-      name                  = "Consumption"
-      workload_profile_type = "Consumption"
-    }
+  # Consumption is always declared: azurerm sends only the declared profiles on
+  # update, and removing every workload_profile block forces a recreate, which
+  # prevent_destroy blocks. Move all apps off "default" before turning it off —
+  # Azure rejects removing a profile that apps still run on.
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
   }
 
   tags = {

@@ -410,6 +410,18 @@ variable "tool_app_insights_kv_secret_id" {
   default     = ""
 }
 
+variable "tool_backend_db_user" {
+  description = "Dedicated Postgres LOGIN role for the tool backend (e.g. ismd_tool_app). Empty = admin login. Set via terraform.tfvars after db/user-separation Phase 1."
+  type        = string
+  default     = ""
+}
+
+variable "tool_keycloak_db_user" {
+  description = "Dedicated Postgres LOGIN role for Keycloak (e.g. ismd_keycloak_app). Empty = admin login. Cut over last. Set via terraform.tfvars after db/user-separation Phase 1."
+  type        = string
+  default     = ""
+}
+
 variable "tool_postgres_password_kv_secret_id" {
   description = "Class A: versionless KV secret id for the tool backend's postgres password (e.g. https://ismd-kv-prod.vault.azure.net/secrets/postgres-password). Empty = inline value. Set via .env.<env>."
   type        = string
@@ -420,6 +432,30 @@ variable "tool_keycloak_client_secret_kv_secret_id" {
   description = "Class A: versionless KV secret id for the tool backend's keycloak client secret (e.g. https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret). Empty = inline value. Set via .env.<env>."
   type        = string
   default     = ""
+}
+
+variable "tool_esbirka_api_key_kv_secret_id" {
+  description = "Versionless KV secret id for the shared e-Sbirka REST API key in ismd-kv-global. Empty leaves ESBIRKA_API_KEY unset."
+  type        = string
+  default     = ""
+}
+
+variable "tool_fuseki_password_kv_secret_id" {
+  description = "Versionless KV secret id of the Fuseki basic-auth password in the per-env vault. Empty = open Fuseki, no backend credentials."
+  type        = string
+  default     = ""
+}
+
+variable "tool_fuseki_auth_enforced" {
+  description = "Fuseki enforces the login (needs tool_fuseki_password_kv_secret_id, backend deployed with it first). Creates a Fuseki revision."
+  type        = bool
+  default     = false
+}
+
+variable "tool_fuseki_lock_handover" {
+  description = "Probe Fuseki on the image's lock-handover health endpoint and give it 120 s to shut down, so a rollout no longer deadlocks on the TDB2 lock. Needs a Fuseki image with fuseki-supervise.sh. Creates a Fuseki revision."
+  type        = bool
+  default     = false
 }
 
 variable "tool_frontend_app_insights_kv_secret_id" {
@@ -510,5 +546,21 @@ variable "pg_backup_encryption_key" {
   description = "Passphrase for logical-backup dump encryption, from ismd-kv-<env>/pg-backup-encryption-key via terraw."
   type        = string
   sensitive   = true
+  default     = ""
+}
+
+variable "pg_backup_postgres_password_kv_secret_id" {
+  description = <<-EOT
+    Key Vault secret id of the admin password for the backup job (empty = inline value).
+    Two-phase: leave empty for the first apply so the backup_kv identity + its vault
+    grant get created, then set and re-apply to flip to the KV reference.
+  EOT
+  type        = string
+  default     = ""
+}
+
+variable "pg_backup_encryption_key_kv_secret_id" {
+  description = "Key Vault secret id of the backup encryption passphrase (empty = inline value). Same two-phase rule as pg_backup_postgres_password_kv_secret_id."
+  type        = string
   default     = ""
 }

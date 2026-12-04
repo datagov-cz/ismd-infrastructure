@@ -7,23 +7,18 @@ shared_resource_group_name    = "ismd-shared-prod"
 validator_resource_group_name = "ismd-validator-prod"
 tool_resource_group_name      = "ismd-tool-prod"
 
-# Validator container images (currently mirroring test image so the gated
-# coming-soon page is what visitors see)
+# Validator container images
 frontend_image     = "ghcr.io/datagov-cz/ismd-validator-frontend"
-frontend_image_tag = "1.0.3"
+frontend_image_tag = "1.0.5"
 backend_image      = "ghcr.io/datagov-cz/ismd-validator-backend"
-backend_image_tag  = "1.0.1"
-# TEMPORARY: this image binds 8080. Delete this override (defaults to 8082) when
-# PROD is redeployed with an 8082-binding backend image.
-backend_port = 8080
+backend_image_tag  = "1.0.3"
 
-# Tool container images — not deployed in PROD yet, but values must be present
-# because the variables are required at the root module. Flip deploy_tool_apps
-# to true once tool is ready for PROD.
+# Tool container images — Terraform ignores image changes after create, so these
+# only set what the apps are created with.
 tool_frontend_image     = "ghcr.io/datagov-cz/ismd-tool-frontend"
-tool_frontend_image_tag = "1.0.4" # pinned, not "latest": the NIA login button needs >= 1.0.4
+tool_frontend_image_tag = "1.0.7"
 tool_backend_image      = "ghcr.io/datagov-cz/ismd-tool-backend"
-tool_backend_image_tag  = "latest"
+tool_backend_image_tag  = "1.0.9"
 
 # NKD SPARQL endpoint the tool backend queries (NKD_SPARQL_ENDPOINT).
 tool_nkd_sparql_endpoint = "https://data.gov.cz/slovn%C3%ADky/sparql"
@@ -40,7 +35,7 @@ tool_keycloak_hostname = "xn--slovnk-7va.gov.cz"
 # CREATED. Without it, prod starts on stock quay.io 24.0.2 and nia_provider_id = "nia-oidc"
 # in keycloak-config/prod.tfvars fails.
 tool_keycloak_image     = "ghcr.io/datagov-cz/ismd-tool-keycloak"
-tool_keycloak_image_tag = "24.0.2-bdb4e0d"
+tool_keycloak_image_tag = "24.0.2-4a5ee62"
 
 # Level of Assurance requested per login. Injected as KEYCLOAK_ACR_VALUES; same as TEST.
 tool_keycloak_acr_values = "loalow"
@@ -56,24 +51,44 @@ tool_keycloak_nia_enabled = true
 frontend_app_name = "ismd-validator-frontend"
 backend_app_name  = "ismd-validator-backend"
 
-# Tool apps not deployed yet on PROD
-deploy_tool_apps = false
+deploy_tool_apps = true
 
-# Frontend gating — PROD stays blocked until coordinated public launch
-validator_site_status = "coming_soon"
-tool_site_status      = "coming_soon"
+# Frontend gating
+validator_site_status = "live"
+tool_site_status      = "live"
 
-# Validator runs v1.0.3 (cherry-pick: gate only, no BFF refactor) — keep legacy
-# wiring (NEXT_PUBLIC_BE_URL + externally exposed backend with AppGW IP allowlist)
-# until a BFF-capable image is released.
-validator_use_bff = false
+# Validator frontend v1.0.4+ calls the backend through its BFF route
+# (/validujeme/api/backend/*), which needs BE_URL. Backend ingress is internal-only.
+validator_use_bff = true
 
 # Monitoring — paging_email_recipients is fed from .env.prod (TF_VAR_paging_email_recipients).
 deploy_monitoring = true
 
 # Key Vault secret references (Class A — non-secret pointers; the secret VALUES live
-# in ismd-kv-prod). PROD runs the validator only (deploy_tool_apps = false), so only the
-# validator app-insights references are set; the tool/keycloak pointers get added here
-# when the tool ships to PROD. Safe to commit.
-validator_backend_app_insights_kv_secret_id  = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
-validator_frontend_app_insights_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+# in ismd-kv-prod). Safe to commit.
+tool_app_insights_kv_secret_id                      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+tool_backend_db_user                                = "ismd_tool_app"
+tool_postgres_password_kv_secret_id                 = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password-tool"
+tool_keycloak_client_secret_kv_secret_id            = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"
+tool_esbirka_api_key_kv_secret_id                   = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
+tool_fuseki_password_kv_secret_id                   = "https://ismd-kv-prod.vault.azure.net/secrets/fuseki-password"
+tool_fuseki_lock_handover                           = true
+tool_frontend_app_insights_kv_secret_id             = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+tool_frontend_nextauth_secret_kv_secret_id          = "https://ismd-kv-prod.vault.azure.net/secrets/nextauth-secret"
+tool_frontend_keycloak_client_secret_kv_secret_id   = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"
+tool_frontend_site_preview_secret_kv_secret_id      = "https://ismd-kv-prod.vault.azure.net/secrets/site-preview-secret"
+tool_keycloak_admin_password_kv_secret_id           = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-admin-password"
+tool_keycloak_db_user                               = "ismd_keycloak_app"
+tool_keycloak_db_password_kv_secret_id              = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password-keycloak"
+tool_keycloak_app_insights_kv_secret_id             = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+validator_backend_app_insights_kv_secret_id         = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+validator_frontend_app_insights_kv_secret_id        = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
+validator_frontend_site_preview_secret_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/site-preview-secret"
+
+# CAAIS mTLS: the auto-exposed secret of the CAAIS KV Certificate object.
+tool_caais_client_id                      = "ISMD"
+tool_caais_p12_kv_secret_id               = "https://ismd-kv-prod.vault.azure.net/secrets/ismd-caais-prod-cert"
+tool_caais_keystore_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/caais-keystore-pw"
+
+pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password"
+pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-prod.vault.azure.net/secrets/pg-backup-encryption-key"

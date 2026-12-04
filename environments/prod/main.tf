@@ -5,18 +5,16 @@
 module "shared" {
   source = "../../modules/shared"
 
-  environment                     = var.environment
-  location                        = var.location
-  resource_group_name             = var.shared_resource_group_name
-  vnet_address_space              = "10.3.0.0/16"        # PROD: 10.3.x.x
-  vnet_address_space_ipv6         = "fd00:db8:decd::/48" # PROD: unique IPv6
-  validator_subnet_address_prefix = "10.3.2.0/23"        # PROD: within 10.3.0.0/16
-  tool_subnet_address_prefix      = "10.3.4.0/23"        # PROD: within 10.3.0.0/16
+  environment                            = var.environment
+  location                               = var.location
+  resource_group_name                    = var.shared_resource_group_name
+  vnet_address_space                     = "10.3.0.0/16"        # PROD: 10.3.x.x
+  vnet_address_space_ipv6                = "fd00:db8:decd::/48" # PROD: unique IPv6
+  validator_subnet_address_prefix        = "10.3.2.0/23"        # PROD: within 10.3.0.0/16
+  tool_subnet_address_prefix             = "10.3.4.0/23"        # PROD: within 10.3.0.0/16
+  private_endpoint_subnet_address_prefix = "10.3.6.0/24"        # PROD: private endpoints, not delegated
 
-  # Consumption only until prod is stood up properly (2026-10, cost): drops the
-  # D4 node and the Dedicated Plan Management fee. Standing up the tool stack
-  # here needs this back to true — tool_apps below still targets "default".
-  dedicated_workload_profile = false
+  dedicated_workload_profile = true
 }
 
 # Create validator apps using shared Container App Environment
@@ -48,8 +46,6 @@ module "validator_apps" {
   frontend_app_name = var.frontend_app_name
   backend_app_name  = var.backend_app_name
 
-  # Consumption until prod is stood up properly (2026-10, cost): the two
-  # 0.5 vCPU apps serving the coming-soon page do not need a D4 node.
   workload_profile_name = "Consumption"
 
   # Frontend gating (live | coming_soon | maintenance)
@@ -85,6 +81,10 @@ module "validator_apps" {
 # simply edit this line — changing resource_group_name on an existing server
 # forces replacement and total data loss; move it in Azure first, re-import,
 # then change the config.
+locals {
+  postgres_maintenance_window = { day_of_week = 4, start_hour = 0, start_minute = 0 }
+}
+
 module "postgres" {
   count  = var.deploy_tool_apps ? 1 : 0
   source = "../../modules/postgres"
@@ -95,14 +95,28 @@ module "postgres" {
 
   postgres_admin_user     = "ismdadmin"
   postgres_admin_password = var.tool_postgres_password
-  postgres_sku_name       = "GP_Standard_D2s_v3" # General Purpose for prod
-  postgres_storage_mb     = 65536                # 64GB for prod
+  postgres_sku_name       = "B_Standard_B2s"
+  postgres_storage_mb     = 32768
 
-  # Firewall allowlist. No NAT gateway on the apps subnet yet, so apps egress via
-  # dynamic Azure SNAT and need allow_azure_services (default true).
-  # app_outbound_ips stays empty until a NAT gateway provides a stable egress IP.
+  enable_private_endpoint    = true
+  private_endpoint_subnet_id = module.shared.private_endpoint_subnet_id
+  vnet_id                    = module.shared.virtual_network_id
+  allow_azure_services       = false
+
   app_outbound_ips  = []
   admin_allowed_ips = var.admin_allowed_ips
+
+  maintenance_window = local.postgres_maintenance_window
+
+  log_analytics_workspace_id = module.shared.shared_log_analytics_workspace_id
+
+  enable_logical_backups       = true
+  container_app_environment_id = module.shared.shared_container_app_environment_id
+  backup_databases             = ["ismd_tool_db", "keycloak_db"]
+  backup_encryption_key        = var.pg_backup_encryption_key
+
+  backup_postgres_password_kv_secret_id = var.pg_backup_postgres_password_kv_secret_id
+  backup_encryption_key_kv_secret_id    = var.pg_backup_encryption_key_kv_secret_id
 }
 
 # Server extracted from modules/tool_apps into modules/postgres (2026-08-12).
@@ -193,6 +207,14 @@ module "tool_apps" {
   postgres_admin_user     = "ismdadmin"
   postgres_admin_password = var.tool_postgres_password
 
+  fuseki_memory   = "3Gi"
+  fuseki_jvm_args = "-Xmx2g"
+
+  fuseki_password_kv_secret_id = var.tool_fuseki_password_kv_secret_id
+  fuseki_auth_enforced         = var.tool_fuseki_auth_enforced
+
+  fuseki_lock_handover = var.tool_fuseki_lock_handover
+
   # The server lives in module.postgres; this module only creates its databases.
   postgres_server_id = module.postgres[0].server_id
   postgres_fqdn      = module.postgres[0].fqdn
@@ -240,10 +262,14 @@ module "tool_apps" {
   nia_p12_kv_secret_id               = var.tool_nia_p12_kv_secret_id
   nia_keystore_password_kv_secret_id = var.tool_nia_keystore_password_kv_secret_id
 
+  backend_db_user  = var.tool_backend_db_user
+  keycloak_db_user = var.tool_keycloak_db_user
+
   # Class A: KV references (empty = inline value; two-phase cutover)
   app_insights_kv_secret_id           = var.tool_app_insights_kv_secret_id
   postgres_password_kv_secret_id      = var.tool_postgres_password_kv_secret_id
   keycloak_client_secret_kv_secret_id = var.tool_keycloak_client_secret_kv_secret_id
+  esbirka_api_key_kv_secret_id        = var.tool_esbirka_api_key_kv_secret_id
 
   frontend_app_insights_kv_secret_id           = var.tool_frontend_app_insights_kv_secret_id
   frontend_nextauth_secret_kv_secret_id        = var.tool_frontend_nextauth_secret_kv_secret_id
@@ -268,10 +294,6 @@ module "tool_apps" {
 # PHASE A: Logic App connects to a maintainer's personal Teams channel until
 # supervisor handoff creates DIA channels. When Phase B is ready, swap teams_group_id +
 # teams_channel_id below + re-authorize the Teams API connection in the portal.
-#
-# Note: PROD currently has only validator deployed (deploy_tool_apps=false).
-# When tool ships to PROD, extend the container_apps map and add the
-# tool-prod-* entries to appgw_backend_settings.
 module "monitoring" {
   count  = var.deploy_monitoring ? 1 : 0
   source = "../../modules/monitoring"
@@ -279,6 +301,9 @@ module "monitoring" {
   environment         = var.environment
   location            = var.location
   resource_group_name = var.shared_resource_group_name
+
+  enable_fuseki_auth_alert = true
+  enable_fuseki_lock_alert = true
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   application_insights_id          = module.shared.app_insights_id
@@ -289,12 +314,11 @@ module "monitoring" {
   application_gateway_id = try(var.shared_global_app_gateway_id, "")
 
   # PROD's own AppGW backends — scopes the shared gateway's 5xx + unhealthy-host
-  # alerts to PROD only, so dev/test traffic no longer fires PROD alerts. Only
-  # validator is deployed in PROD; the anticipatory tool-prod-* pools are
-  # deliberately omitted (they point at nothing and would 5xx). Add tool-prod-fe
-  # and tool-prod-keycloak entries here when tool ships to PROD.
+  # alerts to PROD only, so dev/test traffic no longer fires PROD alerts.
   appgw_backend_settings = [
     { pool = "validator-prod-fe-pool", http_settings = "validator-prod-fe-http-settings" },
+    { pool = "tool-prod-fe-pool", http_settings = "tool-prod-fe-http-settings" },
+    { pool = "tool-prod-keycloak-pool", http_settings = "tool-prod-keycloak-http-settings" },
   ]
 
   # Phase B — DIA Teams "ismd-alerts-prod" channel.
@@ -305,13 +329,13 @@ module "monitoring" {
   paging_email_recipients = var.paging_email_recipients
   alert_card_language     = var.alert_card_language
 
-  # Public-endpoint availability probes. Only validator is deployed in PROD;
-  # tool-fe and keycloak probes added when tool ships to PROD.
+  postgres_maintenance_window = var.deploy_tool_apps ? local.postgres_maintenance_window : null
+
   availability_tests = {
     "validator-fe" = { url = "https://${var.app_gateway_hostname}/validujeme" }
+    "tool-fe"      = { url = "https://${var.app_gateway_hostname}${var.tool_base_path}" }
   }
 
-  # Container Apps to alert on — validator only until tool ships to PROD.
   container_apps = merge(
     {
       "validator-be" = {
