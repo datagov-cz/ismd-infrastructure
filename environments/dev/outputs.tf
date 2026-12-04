@@ -1,5 +1,3 @@
-# Dev Environment — outputs
-
 output "shared_resource_group_name" {
   value = module.shared.resource_group_name
 }

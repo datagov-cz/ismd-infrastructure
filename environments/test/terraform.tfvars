@@ -7,9 +7,9 @@ tool_resource_group_name      = "ismd-tool-test"
 
 # Validator container images
 frontend_image     = "ghcr.io/datagov-cz/ismd-validator-frontend"
-frontend_image_tag = "1.0.2"
+frontend_image_tag = "1.0.6"
 backend_image      = "ghcr.io/datagov-cz/ismd-validator-backend"
-backend_image_tag  = "1.0.1"
+backend_image_tag  = "1.0.3"
 
 # Tool container images (using dev images for TEST)
 tool_frontend_image     = "ghcr.io/datagov-cz/ismd-tool-frontend-dev"
@@ -61,13 +61,6 @@ deploy_tool_apps = true
 # - tool: coming_soon (still WIP)
 validator_site_status = "live"
 tool_site_status      = "live"
-
-# Validator frontend v1.0.4+ calls the backend through its BFF route
-# (/validujeme/api/backend/*), which needs BE_URL. Backend ingress is internal-only.
-validator_use_bff = true
-
-# Monitoring — paging_email_recipients is fed from .env.test (TF_VAR_paging_email_recipients).
-deploy_monitoring = true
 
 # Key Vault secret references (Class A — non-secret pointers; the secret VALUES live
 # in ismd-kv-test). A URL here flips that app's secret from its inline value to a

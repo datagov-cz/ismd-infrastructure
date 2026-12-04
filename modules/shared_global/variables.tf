@@ -10,12 +10,10 @@ variable "domain_name_label" {
 }
 
 variable "keyvault_operator_object_ids" {
-  description = "Entra object ids granted data-plane secret management (Get/List/Set/Delete/Recover) on the global Key Vault, so operators can seed/rotate secret values via CLI. Set via TF_VAR_keyvault_operator_object_ids in the gitignored shared-global env file; never commit personal principal ids. Empty = vault created with no operator policy."
+  description = "Entra object ids granted data-plane secret management (Get/List/Set/Delete/Recover) on the global Key Vault."
   type        = list(string)
   default     = []
 }
-
-# --- Azure Communication Services (ACS) Email — Keycloak SMTP sender ---
 
 variable "deploy_acs" {
   description = "Provision ACS Email resources (communication service + email service + domains) for Keycloak transactional email."
@@ -42,27 +40,25 @@ variable "acs_data_location" {
 }
 
 variable "acs_enable_custom_domain" {
-  description = "Create the CustomerManaged custom sender domain resource so ACS emits the DNS records the client must publish. Does not enable sending until verified."
+  description = "Create the CustomerManaged custom sender domain resource."
   type        = bool
   default     = true
 }
 
 variable "acs_custom_sender_domain" {
-  description = "Custom sender domain for ACS Email (client must publish DNS). Intended PROD sender domain."
+  description = "Custom sender domain for ACS Email."
   type        = string
   default     = "slovnik.gov.cz"
 }
 
 variable "acs_custom_domain_verified" {
-  description = "Flip to true ONLY after the client has published DNS and the custom domain shows Verified in ACS. Associates the custom domain with the ACS resource so it can be used as a sender."
+  description = "Whether the custom domain is verified in ACS; when true it is associated with the ACS resource."
   type        = bool
   default     = false
 }
 
-# --- Application Gateway WAF (rate limiting + OWASP CRS) ---
-
 variable "waf_mode" {
-  description = "WAF policy mode. 'Prevention' blocks matching requests (REQUIRED for the rate-limit rule to enforce); 'Detection' only logs. Mode is policy-wide and governs OWASP managed rules too."
+  description = "WAF policy mode. 'Prevention' blocks matching requests (required for the rate-limit rule to enforce); 'Detection' only logs."
   type        = string
   default     = "Prevention"
 
@@ -90,18 +86,17 @@ variable "waf_rate_limit_duration" {
 }
 
 variable "frontend_fqdn" {
-  description = "FQDN of the frontend container app (if already known)"
+  description = "FQDN of the DEV frontend container app"
   type        = string
   default     = ""
 }
 
 variable "backend_fqdn" {
-  description = "FQDN of the backend container app (if already known)"
+  description = "FQDN of the DEV backend container app"
   type        = string
   default     = ""
 }
 
-# Optional hostnames for host-based routing (use punycode for IDNs)
 variable "dev_hostname" {
   description = "Hostname for DEV (e.g., ismd.oha03.dia.gov.cz)"
   type        = string
@@ -120,7 +115,6 @@ variable "prod_hostname" {
   default     = ""
 }
 
-# Optional FQDNs for other environments (if known)
 variable "frontend_fqdn_test" {
   description = "FQDN of the frontend container app in TEST"
   type        = string
@@ -146,7 +140,7 @@ variable "backend_fqdn_prod" {
 }
 
 variable "ssl_certificate_keyvault_secret_id" {
-  description = "Key Vault secret ID for the AppGW HTTPS-listener cert (versionless). Sourced from our own ismd-kv-global; the AppGW's ismd-identity is granted read on that vault in keyvault.tf. This cert only backs the internal nginx→AppGW hop (public TLS terminates on the nginx reverse proxy)."
+  description = "Versionless Key Vault secret ID of the AppGW HTTPS-listener certificate."
   type        = string
   default     = "https://ismd-kv-global.vault.azure.net/secrets/ismd-prod-https-cert"
 }
@@ -182,6 +176,6 @@ variable "container_app_environment_domain_prod" {
 }
 
 variable "dev_enabled" {
-  description = "Dev on/off switch. false empties the dev backend pools (see dev_backend_pool_names). Set by terraw from ismd-kv-dev/dev-enabled."
+  description = "Dev on/off switch; false empties the dev backend pools."
   type        = bool
 }
