@@ -167,6 +167,31 @@ module "test" {
   tool_backend_db_user  = var.tool_backend_db_user
   tool_keycloak_db_user = var.tool_keycloak_db_user
 
+  deploy_ai_apps                    = var.deploy_ai_apps
+  ai_resource_group_name            = var.ai_resource_group_name
+  ai_backend_app_name               = var.ai_backend_app_name
+  ai_backend_image                  = var.ai_backend_image
+  ai_backend_image_tag              = var.ai_backend_image_tag
+  ai_app_environment                = var.ai_app_environment
+  ai_tokens_max_allowed_per_day     = var.ai_tokens_max_allowed_per_day
+  ai_llm_enabled                    = var.ai_llm_enabled
+  ai_llm_provider                   = var.ai_llm_provider
+  ai_llm_endpoint_url               = var.ai_llm_endpoint_url
+  ai_llm_model                      = var.ai_llm_model
+  ai_llm_api_key_kv_secret_id       = var.ai_llm_api_key_kv_secret_id
+  deploy_ai_foundry                 = var.deploy_ai_foundry
+  ai_foundry_location               = var.ai_foundry_location
+  ai_foundry_deployment_name        = var.ai_foundry_deployment_name
+  ai_foundry_model_name             = var.ai_foundry_model_name
+  ai_foundry_model_version          = var.ai_foundry_model_version
+  ai_foundry_deployment_sku         = var.ai_foundry_deployment_sku
+  ai_foundry_deployment_capacity    = var.ai_foundry_deployment_capacity
+  ai_app_insights_kv_secret_id      = var.ai_app_insights_kv_secret_id
+  ai_postgres_password_kv_secret_id = var.ai_postgres_password_kv_secret_id
+  ai_ghcr_username                  = var.ai_ghcr_username
+  ai_db_user                        = var.ai_db_user
+  ai_ghcr_token_kv_secret_id        = var.ai_ghcr_token_kv_secret_id
+
   environment = "test"
   location    = var.location
 
@@ -267,6 +292,31 @@ module "prod" {
 
   tool_backend_db_user  = var.tool_backend_db_user
   tool_keycloak_db_user = var.tool_keycloak_db_user
+
+  deploy_ai_apps                    = var.deploy_ai_apps
+  ai_resource_group_name            = var.ai_resource_group_name
+  ai_backend_app_name               = var.ai_backend_app_name
+  ai_backend_image                  = var.ai_backend_image
+  ai_backend_image_tag              = var.ai_backend_image_tag
+  ai_app_environment                = var.ai_app_environment
+  ai_tokens_max_allowed_per_day     = var.ai_tokens_max_allowed_per_day
+  ai_llm_enabled                    = var.ai_llm_enabled
+  ai_llm_provider                   = var.ai_llm_provider
+  ai_llm_endpoint_url               = var.ai_llm_endpoint_url
+  ai_llm_model                      = var.ai_llm_model
+  ai_llm_api_key_kv_secret_id       = var.ai_llm_api_key_kv_secret_id
+  deploy_ai_foundry                 = var.deploy_ai_foundry
+  ai_foundry_location               = var.ai_foundry_location
+  ai_foundry_deployment_name        = var.ai_foundry_deployment_name
+  ai_foundry_model_name             = var.ai_foundry_model_name
+  ai_foundry_model_version          = var.ai_foundry_model_version
+  ai_foundry_deployment_sku         = var.ai_foundry_deployment_sku
+  ai_foundry_deployment_capacity    = var.ai_foundry_deployment_capacity
+  ai_app_insights_kv_secret_id      = var.ai_app_insights_kv_secret_id
+  ai_postgres_password_kv_secret_id = var.ai_postgres_password_kv_secret_id
+  ai_ghcr_username                  = var.ai_ghcr_username
+  ai_db_user                        = var.ai_db_user
+  ai_ghcr_token_kv_secret_id        = var.ai_ghcr_token_kv_secret_id
 
   environment = "prod"
   location    = var.location

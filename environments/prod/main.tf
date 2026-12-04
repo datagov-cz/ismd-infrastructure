@@ -80,7 +80,7 @@ module "postgres" {
 
   enable_logical_backups       = true
   container_app_environment_id = module.shared.shared_container_app_environment_id
-  backup_databases             = ["ismd_tool_db", "keycloak_db"]
+  backup_databases             = ["ismd_tool_db", "keycloak_db", "ismd_ai"]
 
   backup_postgres_password_kv_secret_id = var.pg_backup_postgres_password_kv_secret_id
   backup_encryption_key_kv_secret_id    = var.pg_backup_encryption_key_kv_secret_id
@@ -131,6 +131,8 @@ module "tool_apps" {
   nkod_sparql_endpoint = var.tool_nkod_sparql_endpoint
 
   validator_backend_app_name = module.validator_apps.backend_name
+
+  ai_backend_full_app_name = var.deploy_ai_apps ? "${var.ai_backend_app_name}-${var.environment}" : ""
 
   workload_profile_name = "default"
 
@@ -194,6 +196,54 @@ module "tool_apps" {
   depends_on = [
     module.shared,
     azurerm_resource_group.tool[0]
+  ]
+}
+
+module "ai_apps" {
+  count  = var.deploy_ai_apps ? 1 : 0
+  source = "../../modules/ai_apps"
+
+  environment         = var.environment
+  location            = var.location
+  resource_group_name = var.ai_resource_group_name
+
+  container_app_environment_id = module.shared.shared_container_app_environment_id
+
+  backend_app_name  = var.ai_backend_app_name
+  backend_image     = var.ai_backend_image
+  backend_image_tag = var.ai_backend_image_tag
+
+  workload_profile_name = "Consumption"
+
+  min_replicas = 1
+
+  postgres_server_id             = module.postgres[0].server_id
+  postgres_fqdn                  = module.postgres[0].fqdn
+  postgres_db_name               = "ismd_ai"
+  postgres_user                  = var.ai_db_user
+  postgres_password_kv_secret_id = var.ai_postgres_password_kv_secret_id
+
+  llm_enabled              = var.ai_llm_enabled
+  llm_provider             = var.ai_llm_provider
+  llm_endpoint_url         = var.ai_llm_endpoint_url
+  llm_model                = var.ai_llm_model
+  llm_api_key_kv_secret_id = var.ai_llm_api_key_kv_secret_id
+
+  app_environment  = var.ai_app_environment
+  oidc_issuer_uri  = module.tool_apps[0].keycloak_issuer_uri
+  oidc_jwk_set_uri = "${module.tool_apps[0].keycloak_issuer_uri}/protocol/openid-connect/certs"
+
+  tokens_max_allowed_per_day = var.ai_tokens_max_allowed_per_day
+
+  ghcr_username           = var.ai_ghcr_username
+  ghcr_token_kv_secret_id = var.ai_ghcr_token_kv_secret_id
+
+  app_insights_kv_secret_id = var.ai_app_insights_kv_secret_id
+
+  depends_on = [
+    module.shared,
+    module.tool_apps,
+    azurerm_resource_group.ai[0]
   ]
 }
 
@@ -271,6 +321,13 @@ module "monitoring" {
         id         = module.tool_apps[0].fuseki_id
         name       = module.tool_apps[0].fuseki_name
         memory_gib = 6
+      }
+    } : {},
+    var.deploy_ai_apps ? {
+      "ai-be" = {
+        id         = module.ai_apps[0].backend_id
+        name       = module.ai_apps[0].backend_name
+        memory_gib = 1
       }
     } : {},
   )

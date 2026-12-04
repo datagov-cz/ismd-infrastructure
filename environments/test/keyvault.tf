@@ -77,6 +77,16 @@ resource "azurerm_key_vault_access_policy" "tool_backend_global" {
   secret_permissions = ["Get"]
 }
 
+resource "azurerm_key_vault_access_policy" "ai_backend" {
+  count = var.deploy_ai_apps ? 1 : 0
+
+  key_vault_id = azurerm_key_vault.env.id
+  tenant_id    = data.azurerm_client_config.current.tenant_id
+  object_id    = module.ai_apps[0].backend_kv_identity_principal_id
+
+  secret_permissions = ["Get", "List"]
+}
+
 resource "azurerm_key_vault_access_policy" "tool_frontend" {
   count = var.deploy_tool_apps ? 1 : 0
 
