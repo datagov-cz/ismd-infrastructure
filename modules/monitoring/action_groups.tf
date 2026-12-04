@@ -5,7 +5,7 @@ resource "azurerm_monitor_action_group" "quiet" {
 
   webhook_receiver {
     name                    = "teams-logic-app"
-    service_uri             = sensitive(azurerm_logic_app_trigger_http_request.alert_in.callback_url)
+    service_uri             = local.alert_in_url
     use_common_alert_schema = true
   }
 
@@ -29,7 +29,7 @@ resource "azurerm_monitor_action_group" "paging" {
 
   webhook_receiver {
     name                    = "teams-logic-app"
-    service_uri             = sensitive(azurerm_logic_app_trigger_http_request.alert_in.callback_url)
+    service_uri             = local.alert_in_url
     use_common_alert_schema = true
   }
 

@@ -35,7 +35,7 @@ resource "azurerm_logic_app_action_custom" "selftest_post" {
     type = "Http"
     inputs = {
       method = "POST"
-      uri    = sensitive(azurerm_logic_app_trigger_http_request.alert_in.callback_url)
+      uri    = local.alert_in_url
       body = {
         schemaId = "azureMonitorCommonAlertSchema"
         data = {
