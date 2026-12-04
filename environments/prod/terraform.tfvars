@@ -9,7 +9,7 @@ tool_resource_group_name      = "ismd-tool-prod"
 
 # Validator container images
 frontend_image     = "ghcr.io/datagov-cz/ismd-validator-frontend"
-frontend_image_tag = "1.0.5"
+frontend_image_tag = "1.0.6"
 backend_image      = "ghcr.io/datagov-cz/ismd-validator-backend"
 backend_image_tag  = "1.0.3"
 
@@ -57,13 +57,6 @@ deploy_tool_apps = true
 validator_site_status = "live"
 tool_site_status      = "live"
 
-# Validator frontend v1.0.4+ calls the backend through its BFF route
-# (/validujeme/api/backend/*), which needs BE_URL. Backend ingress is internal-only.
-validator_use_bff = true
-
-# Monitoring — paging_email_recipients is fed from .env.prod (TF_VAR_paging_email_recipients).
-deploy_monitoring = true
-
 # Key Vault secret references (Class A — non-secret pointers; the secret VALUES live
 # in ismd-kv-prod). Safe to commit.
 tool_app_insights_kv_secret_id                      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
@@ -72,7 +65,6 @@ tool_postgres_password_kv_secret_id                 = "https://ismd-kv-prod.vaul
 tool_keycloak_client_secret_kv_secret_id            = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"
 tool_esbirka_api_key_kv_secret_id                   = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
 tool_fuseki_password_kv_secret_id                   = "https://ismd-kv-prod.vault.azure.net/secrets/fuseki-password"
-tool_fuseki_lock_handover                           = true
 tool_frontend_app_insights_kv_secret_id             = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
 tool_frontend_nextauth_secret_kv_secret_id          = "https://ismd-kv-prod.vault.azure.net/secrets/nextauth-secret"
 tool_frontend_keycloak_client_secret_kv_secret_id   = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"

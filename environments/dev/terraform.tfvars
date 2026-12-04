@@ -79,12 +79,6 @@ ai_tokens_max_allowed_per_day = 50000
 validator_site_status = "live"
 tool_site_status      = "live"
 
-# DEV uses -dev images built from the dev branch which has the BFF refactor.
-validator_use_bff = true
-
-# paging_email_recipients is fed from .env.dev (TF_VAR_paging_email_recipients).
-deploy_monitoring = true
-
 # Key Vault secret references (Class A — non-secret pointers; the secret VALUES live
 # in ismd-kv-dev). A URL here flips that app's secret from its inline value to a
 # key_vault_secret_id reference resolved by the app's managed identity at runtime.
@@ -95,8 +89,7 @@ tool_postgres_password_kv_secret_id               = "https://ismd-kv-dev.vault.a
 tool_keycloak_client_secret_kv_secret_id          = "https://ismd-kv-dev.vault.azure.net/secrets/keycloak-client-secret"
 tool_esbirka_api_key_kv_secret_id                 = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
 tool_fuseki_password_kv_secret_id                 = "https://ismd-kv-dev.vault.azure.net/secrets/fuseki-password"
-tool_fuseki_lock_handover                         = true
-tool_fuseki_auth_enforced                         = true
+tool_fuseki_auth_enforced                         = false
 tool_frontend_app_insights_kv_secret_id           = "https://ismd-kv-dev.vault.azure.net/secrets/app-insights-connection-string"
 tool_frontend_nextauth_secret_kv_secret_id        = "https://ismd-kv-dev.vault.azure.net/secrets/nextauth-secret"
 tool_frontend_keycloak_client_secret_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/secrets/keycloak-client-secret"

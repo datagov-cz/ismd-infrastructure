@@ -1,6 +1,3 @@
-# Production Environment — resource groups
-
-# Validator resource group
 resource "azurerm_resource_group" "validator" {
   name     = var.validator_resource_group_name
   location = var.location

@@ -1,12 +1,3 @@
-# Action Groups — alert routing destinations
-#
-# Two tiers (per the monitoring plan):
-#   - quiet:  Teams card only, no email. All envs.
-#   - paging: Teams card + email to recipients. Only created when paging_email_recipients is non-empty.
-#
-# Both groups POST to the Logic App's HTTP trigger callback URL (managed internally
-# by this module). The Logic App translates Azure Monitor common alert schema → Teams card.
-
 resource "azurerm_monitor_action_group" "quiet" {
   name                = "ag-dia-quiet-${var.environment}"
   resource_group_name = var.resource_group_name

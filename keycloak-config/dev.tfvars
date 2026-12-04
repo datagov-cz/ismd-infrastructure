@@ -15,6 +15,11 @@ local_dev_origins = ["http://localhost:3000"]
 sso_session_idle_timeout = "24h"
 sso_session_max_lifespan = "24h"
 
+realm_display_name      = "Informační systém pro modelování dat"
+realm_display_name_html = "Informační systém pro modelování dat"
+login_theme             = "ismd"
+supported_locales       = ["cs"]
+
 # Registration / email — keep off until decided / SMTP live.
 registration_allowed   = false
 reset_password_allowed = false
@@ -28,9 +33,7 @@ smtp_enabled = false
 # smtp_password = "..."                                    # via TF_VAR_
 
 # --- CAAIS (uses the TEST gateway; no separate CAAIS dev environment) ---
-# Endpoints are known from the docs and safe to pre-fill. Flip enable_caais to
-# true only once the client_id is issued and the container mTLS keystore is live.
-enable_caais            = true
+# Endpoints are known from the docs and safe to pre-fill.
 caais_client_id         = "ISMD_dev" # the AIS shortcut ("zkratka") in CAAIS; not a secret
 caais_authorization_url = "https://rest-openidconnectapi.caais-test-ext.gov.cz/oauth2/authorize"
 caais_token_url         = "https://cert-openidconnectapi.caais-test-ext.gov.cz/oauth2/token"

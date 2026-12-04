@@ -1,18 +1,3 @@
-# GHCR image pull failure detection
-#
-# Why: there is no ACR resource to monitor (we pull directly from GHCR), so the
-# only signal for a failed pull is in the Container App console logs. A
-# transient pull failure may self-resolve; sustained failures look like an
-# expired GHCR PAT, a deleted image tag, or registry-side outage.
-#
-# Approach: scheduled KQL alert against ContainerAppConsoleLogs_CL for the
-# string "failed to pull image" appearing across any container in the env's
-# CAE. Fires on any occurrence within a 10m window — pulls are infrequent
-# enough that any failure is alert-worthy.
-#
-# Scope: the LA workspace (not a specific container app), so a new app added
-# later is covered automatically.
-
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "ghcr_pull_failure" {
   name                = "al-dia-ghcr-pull-failure-${var.environment}"
   resource_group_name = var.resource_group_name
