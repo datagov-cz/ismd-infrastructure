@@ -60,6 +60,10 @@ module "validator_apps" {
   use_bff       = var.validator_use_bff
   public_be_url = "https://${var.app_gateway_hostname}/validujeme"
 
+  # Validation rule switches (SPRING_APPLICATION_JSON), see terraform.tfvars.
+  validation_rules                   = var.validator_validation_rules
+  enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+
   # Application Insights telemetry
   app_insights_connection_string = module.shared.app_insights_connection_string
 

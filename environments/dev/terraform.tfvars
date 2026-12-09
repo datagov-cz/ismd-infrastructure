@@ -131,3 +131,34 @@ tool_caais_keystore_password_kv_secret_id = "https://ismd-kv-dev.vault.azure.net
 # the job dumps every database.
 pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/secrets/postgres-password"
 pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-dev.vault.azure.net/secrets/pg-backup-encryption-key"
+
+# Validation rules of the validator backend (overrides the image's application*.properties).
+# Key = rule file name without .ttl. Rules not listed keep the image default (enabled unless
+# the image's properties say otherwise). Applied on the next `terraform apply` (new revision).
+validator_enable_ontology_violation_download = false
+validator_validation_rules = {
+  "local-alternativní-název-stejný"            = true
+  "local-charakteristika-hodnota-regex"        = false
+  "local-charakteristika-hodnota-typ"          = true
+  "local-charakteristika-hodnota-číselník"     = true
+  "local-charakteristiky-rpp-pojmu"            = true
+  "local-definice-bez-zdroje"                  = true
+  "local-duplikátní-iri-pojmů"                 = true
+  "local-duplikátní-název-pojmů"               = true
+  "local-iri-končí-lomítkem"                   = true
+  "local-název-pojmu"                          = true
+  "local-název-slovníku"                       = true
+  "local-osamocené-pojmy"                      = true
+  "local-popis-pojmu"                          = false
+  "local-popis-slovníku"                       = true
+  "local-povinné-údaje-pojmu"                  = false
+  "local-typ-pojmu"                            = true
+  "local-zdroj-ani-související-zdroj"          = true
+  "local-zdroj-pojmu"                          = true
+  "global-pojem-s-jiným-iri-stejným-názvem"    = false
+  "global-pojem-se-stejným-iri"                = true
+  "global-pojem-se-stejným-iri-jiným-názvem"   = true
+  "global-slovník-s-jiným-iri-stejným-názvem"  = true
+  "global-slovník-se-stejným-iri"              = true
+  "global-slovník-se-stejným-iri-jiným-názvem" = true
+}

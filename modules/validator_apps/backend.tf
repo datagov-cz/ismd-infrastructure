@@ -15,6 +15,15 @@ locals {
   # must target wherever Tomcat actually binds. Sourced from var.backend_port so
   # each env can pin it to whatever its currently-deployed image binds.
   backend_port = var.backend_port
+
+  # Validation settings passed to Spring as SPRING_APPLICATION_JSON, which overrides the
+  # application*.properties baked into the image, so rules are switched without a rebuild.
+  # Keys use the bracket form because rule names contain dashes and Czech characters,
+  # which plain env var names cannot express.
+  validation_settings_json = jsonencode(merge(
+    { "validation.rules.enable-ontology-violation-download" = var.enable_ontology_violation_download },
+    { for rule, enabled in var.validation_rules : "validation.rules.enabled[${rule}]" => enabled }
+  ))
 }
 
 # Dedicated identity for pulling this app's secrets from the per-env Key Vault
@@ -94,6 +103,10 @@ resource "azurerm_container_app" "backend" {
       env {
         name  = "SPRING_PROFILES_ACTIVE"
         value = "localhost"
+      }
+      env {
+        name  = "SPRING_APPLICATION_JSON"
+        value = local.validation_settings_json
       }
       env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
