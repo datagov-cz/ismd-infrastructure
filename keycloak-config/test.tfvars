@@ -31,7 +31,6 @@ smtp_enabled = false
 # To revert to the stage gateway: restore the commented block below AND repoint
 # tool_caais_p12_kv_secret_id back to ismd-test-caais-test-cert (which is still in
 # the vault, valid to 2028-08-01).
-enable_caais = true
 # The PRODUCTION AIS shortcut ("zkratka") — the AIS registered against
 # ismd-caais-prod-cert. Not a secret. (The stage AIS was ISMD_stage.)
 caais_client_id         = "ISMD"
@@ -92,3 +91,8 @@ realm_admin_console_client_uuid = "6f16a313-4161-4f4e-8d16-0ec88dfc6696"
 # releases attributes only when requested. Apply only once that image runs on TEST.
 nia_provider_id      = "nia-oidc"
 nia_requested_claims = ["PersonIdentifier", "CurrentGivenName", "CurrentFamilyName"]
+
+realm_display_name      = "Informační systém pro modelování dat"
+realm_display_name_html = "Informační systém pro modelování dat"
+login_theme             = "ismd"
+supported_locales       = ["cs"]

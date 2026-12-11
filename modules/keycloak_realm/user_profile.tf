@@ -1,22 +1,5 @@
-# Realm user profile (Keycloak 24 declarative user profile).
-#
-# Why it is managed: Keycloak's default profile requires email for every user, and
-# neither CAAIS nor NIA supplies one. With email required, the first-broker-login
-# "Review Profile" step (update.profile.on.first.login = missing) and the
-# VERIFY_PROFILE required action stop every new federated user on an
-# "Update Account Information" page. Nothing downstream uses email — the backend
-# keys users on preferred_username / sub — so email is optional and hidden from users.
-#
-# First and last name (user_profile_names_required) are the display name only —
-# users are identified by username (derived from NIA's PersonIdentifier / CAAIS's
-# subject). Optional by default: a citizen who switches names off at NIA's consent
-# screen must get straight in, not land on "Update Account Information". Names then
-# stay empty until NIA sends them — the NIA mappers only overwrite on a value.
-#
-# This resource owns the WHOLE profile: every attribute below restates the Keycloak
-# 24 defaults as read from the live test realm on 2026-09-17, except email.required
-# and email's user permissions.
-# An attribute left out here would be removed from the realm.
+# This resource owns the whole profile: an attribute left out here is removed from the realm.
+# Every attribute restates the Keycloak 24 defaults except email.required and email's user permissions.
 
 resource "keycloak_realm_user_profile" "this" {
   count = var.manage_user_profile ? 1 : 0
@@ -38,9 +21,7 @@ resource "keycloak_realm_user_profile" "this" {
       name = "up-username-not-idn-homograph"
     }
 
-    # Read-only for users: federated usernames are derived from the IdP subject
-    # (NIA: cz-cz-<PersonIdentifier>), the backend keys users on them, and the
-    # first-login profile form must not let anyone rename themselves.
+    # Read-only for users: federated usernames derive from the IdP subject and the backend keys users on them.
     permissions {
       view = ["admin", "user"]
       edit = ["admin"]
@@ -60,9 +41,7 @@ resource "keycloak_realm_user_profile" "this" {
       config = { max = "255" }
     }
 
-    # Hidden from users: nothing uses email and neither IdP supplies one, so the
-    # first-login profile form must not offer it. Admin-only, so it cannot be
-    # combined with user_profile_email_required — users could never fill it.
+    # Admin-only, so it cannot be combined with user_profile_email_required: users could never fill it.
     permissions {
       view = ["admin"]
       edit = ["admin"]

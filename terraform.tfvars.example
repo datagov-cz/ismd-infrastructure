@@ -5,9 +5,6 @@
 # Sensitive variables (marked below) should be passed via TF_VAR_* environment variables
 # rather than stored in a tfvars file:
 #   export TF_VAR_tool_postgres_password="..."
-#   export TF_VAR_tool_nextauth_secret="..."
-#   export TF_VAR_tool_keycloak_admin_password="..."
-#   export TF_VAR_tool_keycloak_client_secret="..."
 
 # ── Environment ────────────────────────────────────────────────────────────────
 
@@ -48,7 +45,6 @@ tool_backend_app_name  = "ismd-tool-backend"
 
 deploy_tool_apps     = true
 tool_deploy_keycloak = true
-tool_enable_caais    = false  # set true only when CAAIS integration is configured
 
 # ── Tool Database (Fuseki) ─────────────────────────────────────────────────────
 
@@ -58,8 +54,6 @@ tool_fuseki_url = ""   # leave empty to use the Container App provisioned by Ter
 
 # tool_postgres_password       = ""   # SENSITIVE — use TF_VAR_tool_postgres_password
 # tool_postgres_url            = ""   # SENSITIVE — use TF_VAR_tool_postgres_url
-# tool_postgres_user           = ""   # SENSITIVE — use TF_VAR_tool_postgres_user
-# tool_nextauth_secret         = ""   # SENSITIVE — use TF_VAR_tool_nextauth_secret
 
 # ── Keycloak ───────────────────────────────────────────────────────────────────
 
@@ -69,10 +63,7 @@ tool_keycloak_app_name  = "ismd-tool-keycloak"
 tool_keycloak_admin_user = "admin"
 tool_keycloak_realm      = "ismd"
 tool_keycloak_client_id  = "ismd-app"
-tool_caais_client_id     = ""   # set when tool_enable_caais = true
-
-# tool_keycloak_admin_password = ""   # SENSITIVE — use TF_VAR_tool_keycloak_admin_password
-# tool_keycloak_client_secret  = ""   # SENSITIVE — use TF_VAR_tool_keycloak_client_secret
+tool_caais_client_id     = ""
 
 # ── CORS ───────────────────────────────────────────────────────────────────────
 
