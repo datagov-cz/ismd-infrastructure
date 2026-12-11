@@ -620,3 +620,15 @@ variable "pg_backup_encryption_key_kv_secret_id" {
   type        = string
   default     = ""
 }
+
+variable "validator_validation_rules" {
+  description = "Validator backend rules switched on/off, keyed by rule file name without .ttl. Unlisted rules keep the image default."
+  type        = map(bool)
+  default     = {}
+}
+
+variable "validator_enable_ontology_violation_download" {
+  description = "Validator backend returns conversion output even when validation has ERRORs. Keep false in production."
+  type        = bool
+  default     = false
+}

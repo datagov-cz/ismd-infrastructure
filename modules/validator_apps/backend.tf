@@ -9,6 +9,12 @@ locals {
 
   # The image ignores the PORT env var; ingress and probes must target the port Tomcat binds.
   backend_port = var.backend_port
+
+  # Bracket keys: rule names contain dashes and Czech characters, which env var names can't express.
+  validation_settings_json = jsonencode(merge(
+    { "validation.rules.enable-ontology-violation-download" = var.enable_ontology_violation_download },
+    { for rule, enabled in var.validation_rules : "validation.rules.enabled[${rule}]" => enabled }
+  ))
 }
 
 resource "azurerm_user_assigned_identity" "backend_kv" {
@@ -67,6 +73,10 @@ resource "azurerm_container_app" "backend" {
       env {
         name  = "SPRING_PROFILES_ACTIVE"
         value = "localhost"
+      }
+      env {
+        name  = "SPRING_APPLICATION_JSON"
+        value = local.validation_settings_json
       }
       env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"

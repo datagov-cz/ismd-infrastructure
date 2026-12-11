@@ -137,3 +137,25 @@ variable "backend_min_replicas" {
   type        = number
   default     = 1
 }
+
+variable "validation_rules" {
+  description = <<-EOT
+    Validation rules switched on (true) or off (false), keyed by rule file name without .ttl
+    (ismd-validator-backend: src/main/resources/validation/rules/). Overrides the image's
+    application*.properties; rules not listed keep the image defaults. Enabling a rule the
+    deployed image does not contain makes the backend refuse to start.
+  EOT
+  type        = map(bool)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for rule in keys(var.validation_rules) : can(regex("^(local|global)-", rule))])
+    error_message = "validation_rules keys must be rule names starting with local- or global- (file name without .ttl)."
+  }
+}
+
+variable "enable_ontology_violation_download" {
+  description = "Return conversion output even when validation has ERRORs. Keep false in production."
+  type        = bool
+  default     = false
+}

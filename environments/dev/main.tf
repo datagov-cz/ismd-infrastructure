@@ -46,6 +46,9 @@ module "validator_apps" {
 
   site_status = var.validator_site_status
 
+  validation_rules                   = var.validator_validation_rules
+  enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+
   enable_app_insights_agent = true
 
   backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id

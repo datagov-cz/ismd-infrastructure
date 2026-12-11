@@ -38,6 +38,9 @@ module "validator_apps" {
 
   site_status = var.validator_site_status
 
+  validation_rules                   = var.validator_validation_rules
+  enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+
   backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
   frontend_app_insights_kv_secret_id        = var.validator_frontend_app_insights_kv_secret_id
   frontend_site_preview_secret_kv_secret_id = var.validator_frontend_site_preview_secret_kv_secret_id
