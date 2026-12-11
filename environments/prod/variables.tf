@@ -460,6 +460,155 @@ variable "deploy_tool_apps" {
   default     = true
 }
 
+variable "ai_db_user" {
+  description = "Postgres LOGIN role for the AI app. Set via .env.dev."
+  type        = string
+  default     = "ismdadmin"
+}
+
+variable "deploy_ai_apps" {
+  description = "Whether to deploy the AI apps (ismd-ai). Requires deploy_tool_apps."
+  type        = bool
+  default     = false
+}
+
+variable "ai_resource_group_name" {
+  description = "Resource group for the AI container app"
+  type        = string
+  default     = "ismd-ai-dev"
+}
+
+variable "ai_backend_app_name" {
+  description = "Base name of the AI backend container app"
+  type        = string
+  default     = "ismd-ai"
+}
+
+variable "ai_backend_image" {
+  description = "Base container image URL for the AI backend (without tag)"
+  type        = string
+  default     = "ghcr.io/datagov-cz/ismd-ai-dev"
+}
+
+variable "ai_backend_image_tag" {
+  description = "Tag for the AI backend container image"
+  type        = string
+  default     = "latest"
+}
+
+variable "ai_app_environment" {
+  description = "AI app environment mode: 'development' disables OIDC and returns mock suggestions; 'production' requires Keycloak JWTs and calls the LLM."
+  type        = string
+  default     = "development"
+}
+
+variable "ai_tokens_max_allowed_per_day" {
+  description = "Daily output-token budget per user in the AI service."
+  type        = number
+  default     = 1000
+}
+
+variable "ai_llm_enabled" {
+  description = "Enable LLM calls in the AI service."
+  type        = bool
+  default     = false
+}
+
+variable "ai_llm_provider" {
+  description = "LLM provider: OPENAI | AZURE_OPENAI | OPENAI_COMPATIBLE | ANTHROPIC | GOOGLE | MISTRAL | COHERE | OLLAMA"
+  type        = string
+  default     = "OPENAI"
+}
+
+variable "ai_llm_endpoint_url" {
+  description = "LLM endpoint URL; empty = provider default. For AZURE_OPENAI use https://<host>.openai.azure.com/openai/v1/responses (no {model}, no api-version)."
+  type        = string
+  default     = ""
+}
+
+variable "ai_llm_model" {
+  description = "LLM model name. For AZURE_OPENAI this is the *deployment* name, sent in the request body, e.g. gpt-4o-mini-dev."
+  type        = string
+  default     = "gpt-4o-mini"
+}
+
+variable "ai_llm_api_key_kv_secret_id" {
+  description = "Key Vault secret id for the LLM API key."
+  type        = string
+  default     = ""
+}
+
+variable "deploy_ai_foundry" {
+  description = "Create the Azure OpenAI account + deployment for this env. Pay-per-token: costs nothing until tokens are consumed."
+  type        = bool
+  default     = false
+}
+
+variable "ai_foundry_location" {
+  description = "Region for the Azure OpenAI account. Not var.location: model and deployment-type availability is per region."
+  type        = string
+  default     = "swedencentral"
+}
+
+variable "ai_foundry_deployment_name" {
+  description = "Deployment name. This is what ismd-ai sends as ai_llm_model for AZURE_OPENAI, not the underlying model id."
+  type        = string
+  default     = "gpt-4o-mini-dev"
+}
+
+variable "ai_foundry_model_name" {
+  description = "Underlying model id to deploy."
+  type        = string
+  default     = "gpt-4o-mini"
+}
+
+variable "ai_foundry_model_version" {
+  description = "Model version. Must be offered for the chosen SKU in ai_foundry_location."
+  type        = string
+  default     = "2024-07-18"
+}
+
+variable "ai_foundry_deployment_sku" {
+  description = "Deployment type. Standard family only (pay-per-token)."
+  type        = string
+  default     = "DataZoneStandard"
+
+  validation {
+    condition     = contains(["Standard", "GlobalStandard", "DataZoneStandard"], var.ai_foundry_deployment_sku)
+    error_message = "Only pay-per-token SKUs are allowed. *ProvisionedManaged bills hourly from creation and must not be set here."
+  }
+}
+
+variable "ai_foundry_deployment_capacity" {
+  description = "Quota in thousands of tokens per minute (TPM). The real spend ceiling: the app's daily token cap only meters output tokens."
+  type        = number
+  default     = 10
+}
+
+variable "ai_app_insights_kv_secret_id" {
+  description = "Key Vault secret id for the AI App Insights connection string"
+  type        = string
+  default     = ""
+}
+
+variable "ai_postgres_password_kv_secret_id" {
+  description = "Key Vault secret id for the AI app's Postgres password."
+  type        = string
+  default     = ""
+}
+
+variable "ai_ghcr_username" {
+  description = "GitHub username/bot account owning the read:packages PAT. All GHCR variables empty = anonymous pull."
+  type        = string
+  default     = ""
+}
+
+variable "ai_ghcr_token_kv_secret_id" {
+  description = "Key Vault secret id for the GHCR PAT"
+  type        = string
+  default     = ""
+}
+
 variable "pg_backup_postgres_password_kv_secret_id" {
   description = "Key Vault secret id of the admin password for the backup job."
   type        = string
