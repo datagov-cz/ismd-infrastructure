@@ -1,18 +1,4 @@
-# Application Gateway Configuration for Tool App
-# This file contains all configuration data for the Tool application across all environments
-#
-# Architecture note: tool-backend uses internal ingress (BFF) on TEST/PROD —
-# browser traffic routes through tool-frontend, which proxies to the backend
-# internally; App Gateway routes only to tool-frontend and tool-keycloak there.
-#
-# DEV exception: tool-backend is external-enabled and App Gateway exposes a
-# dedicated direct route /popisujeme/be/* → tool-dev-be-pool (the /be prefix is
-# stripped to /popisujeme/* by the backend HTTP setting). This enables the
-# local-frontend → DEV-backend dev loop without colliding with the frontend's
-# own /popisujeme/api/* routes. TEST/PROD do NOT get this — pure BFF.
-
 locals {
-  # Environment-specific settings for tool
   tool_environments = ["dev", "test", "prod"]
   tool_hostnames = {
     dev  = var.dev_hostname
@@ -20,8 +6,7 @@ locals {
     prod = var.prod_hostname
   }
 
-  # Tool Backend Address Pools. DEV also gets a backend pool for the direct
-  # local-frontend → DEV-backend dev loop; TEST/PROD stay BFF-only.
+  # Only dev exposes the backend directly; test/prod reach it through the frontend.
   tool_backend_pools = flatten([
     for env in local.tool_environments : concat([
       {
@@ -51,7 +36,6 @@ locals {
     )
   ])
 
-  # Tool Health Probes
   tool_probes = flatten([
     for env in local.tool_environments : concat([
       {
@@ -88,10 +72,8 @@ locals {
     ] : [])
   ])
 
-  # Tool Backend HTTP Settings
   tool_backend_http_settings = flatten([
     for env in local.tool_environments : concat([
-      # Frontend settings
       {
         name                                = "tool-${env}-fe-http-settings"
         cookie_based_affinity               = "Disabled"
@@ -102,7 +84,6 @@ locals {
         pick_host_name_from_backend_address = true
         path                                = null
       },
-      # Keycloak settings
       {
         name                                = "tool-${env}-keycloak-http-settings"
         cookie_based_affinity               = "Disabled"
@@ -115,8 +96,7 @@ locals {
         path                                = null
       }
       ], env == "dev" && var.container_app_environment_domain_dev != "" ? [
-      # Backend direct-route settings: strips the /be prefix so
-      # /popisujeme/be/* reaches the backend as /popisujeme/*.
+      # path replaces the /popisujeme/be/ prefix so the backend sees /popisujeme/*.
       {
         name                                = "tool-dev-be-http-settings"
         cookie_based_affinity               = "Disabled"
@@ -130,9 +110,7 @@ locals {
     ] : [])
   ])
 
-  # Tool path rules to be added to existing URL path maps.
-  # DEV inserts a direct backend route (/popisujeme/be/*) ahead of the
-  # frontend catch-all; TEST/PROD keep only fe + keycloak (pure BFF).
+  # The dev backend route must stay ahead of the frontend catch-all.
   tool_path_rules = {
     for env in local.tool_environments : env => concat([
       {
