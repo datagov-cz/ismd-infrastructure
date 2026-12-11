@@ -8,8 +8,3 @@ output "action_group_paging_id" {
   value       = local.enable_paging ? azurerm_monitor_action_group.paging[0].id : null
 }
 
-output "logic_app_trigger_callback_url" {
-  description = "HTTP trigger callback URL of the Teams-notifier Logic App."
-  value       = azurerm_logic_app_trigger_http_request.alert_in.callback_url
-  sensitive   = true
-}

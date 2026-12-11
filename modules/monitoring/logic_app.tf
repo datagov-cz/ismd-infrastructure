@@ -113,3 +113,14 @@ resource "azurerm_logic_app_action_custom" "process_alert" {
     azurerm_logic_app_trigger_http_request.alert_in,
   ]
 }
+
+data "azapi_resource_action" "alert_in_url" {
+  type                             = "Microsoft.Logic/workflows/triggers@2019-05-01"
+  resource_id                      = azurerm_logic_app_trigger_http_request.alert_in.id
+  action                           = "listCallbackUrl"
+  sensitive_response_export_values = ["value"]
+}
+
+locals {
+  alert_in_url = data.azapi_resource_action.alert_in_url.sensitive_output.value
+}

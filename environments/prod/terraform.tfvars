@@ -84,3 +84,30 @@ tool_caais_keystore_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.ne
 
 pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password"
 pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-prod.vault.azure.net/secrets/pg-backup-encryption-key"
+
+deploy_ai_apps    = true
+deploy_ai_foundry = true
+
+ai_resource_group_name = "ismd-ai-prod"
+ai_backend_image       = "ghcr.io/datagov-cz/ismd-ai"
+ai_backend_image_tag   = "0.1.0"
+
+ai_foundry_location            = "swedencentral"
+ai_foundry_deployment_name     = "gpt-4o-mini-prod"
+ai_foundry_model_name          = "gpt-4o-mini"
+ai_foundry_model_version       = "2024-07-18"
+ai_foundry_deployment_sku      = "DataZoneStandard"
+ai_foundry_deployment_capacity = 50
+
+ai_llm_enabled              = true
+ai_llm_provider             = "AZURE_OPENAI"
+ai_llm_endpoint_url         = "https://ismd-openai-prod.openai.azure.com/openai/v1/responses"
+ai_llm_model                = "gpt-4o-mini-prod"
+ai_llm_api_key_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/app-llm-api-key"
+
+ai_app_environment            = "production"
+ai_tokens_max_allowed_per_day = 50000
+
+ai_db_user                        = "ismd_ai_app"
+ai_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password-ai"
+ai_app_insights_kv_secret_id      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
