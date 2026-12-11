@@ -643,3 +643,9 @@ variable "validator_enable_ontology_violation_download" {
   type        = bool
   default     = false
 }
+
+variable "validator_spring_profile" {
+  description = "Spring profile of the validator backend. production needs an image that ships application-production.properties."
+  type        = string
+  default     = "localhost"
+}

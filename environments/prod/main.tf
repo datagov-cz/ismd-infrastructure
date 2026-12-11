@@ -42,6 +42,7 @@ module "validator_apps" {
 
   validation_rules                   = var.validator_validation_rules
   enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+  spring_profile                     = var.validator_spring_profile
 
   backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
   frontend_app_insights_kv_secret_id        = var.validator_frontend_app_insights_kv_secret_id

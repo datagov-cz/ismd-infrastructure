@@ -72,7 +72,7 @@ resource "azurerm_container_app" "backend" {
       }
       env {
         name  = "SPRING_PROFILES_ACTIVE"
-        value = "localhost"
+        value = var.spring_profile
       }
       env {
         name  = "SPRING_APPLICATION_JSON"
@@ -94,6 +94,13 @@ resource "azurerm_container_app" "backend" {
         content {
           name  = "APPLICATIONINSIGHTS_ROLE_NAME"
           value = "${var.backend_app_name}-${var.environment}"
+        }
+      }
+      dynamic "env" {
+        for_each = var.spring_profile == "localhost" ? [] : [1]
+        content {
+          name  = "SERVER_PORT"
+          value = tostring(local.backend_port)
         }
       }
       liveness_probe {
