@@ -555,6 +555,18 @@ variable "validator_site_status" {
   default     = "coming_soon"
 }
 
+variable "validator_validation_rules" {
+  description = "Validator backend rules switched on/off, keyed by rule file name without .ttl. Unlisted rules keep the image default."
+  type        = map(bool)
+  default     = {}
+}
+
+variable "validator_enable_ontology_violation_download" {
+  description = "Validator backend returns conversion output even when validation has ERRORs. Keep false in production."
+  type        = bool
+  default     = false
+}
+
 variable "tool_site_status" {
   description = "Frontend gating mode for the Tool app: live, coming_soon or maintenance."
   type        = string
