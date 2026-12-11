@@ -45,6 +45,7 @@ Known correction already applied:
 | `al-dia-la-ingestion-near-cap-{env}` | [la-ingestion-near-cap.md](la-ingestion-near-cap.md) |
 | `al-dia-ghcr-pull-failure-{env}` | [ghcr-pull-failure.md](ghcr-pull-failure.md) |
 | `al-dia-fuseki-auth-failure-{env}` | [fuseki-auth-failure.md](fuseki-auth-failure.md) |
+| `al-dia-fuseki-lock-stuck-{env}` | [fuseki-lock-stuck.md](fuseki-lock-stuck.md) |
 
 ## Procedures
 

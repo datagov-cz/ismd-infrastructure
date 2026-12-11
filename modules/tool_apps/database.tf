@@ -1,14 +1,3 @@
-# Postgres databases for the tool stack.
-#
-# The SERVER itself lives in modules/postgres (extracted 2026-08-12) — it is a
-# shared per-env resource backing tool, keycloak and the AI app, so "tool" no
-# longer owns it. This module only creates the databases it needs, against the
-# server id injected from the env root. Server-level config (extensions, idle
-# timeouts) and the firewall rules moved with the server.
-#
-# Per-app LOGIN roles are created by SQL, not Terraform — see db/user-separation/.
-
-# Create the application database
 resource "azurerm_postgresql_flexible_server_database" "tool" {
   count     = var.deploy_postgres ? 1 : 0
   name      = var.postgres_db_name
@@ -25,8 +14,6 @@ resource "azurerm_postgresql_flexible_server_database" "keycloak" {
   collation = "en_US.utf8"
 }
 
-
-# Storage Account for Fuseki data persistence
 resource "azurerm_storage_account" "fuseki" {
   count                    = var.deploy_fuseki ? 1 : 0
   name                     = "ismdtoolfuseki${var.environment}"
@@ -44,15 +31,13 @@ resource "azurerm_storage_account" "fuseki" {
   }
 }
 
-# File Share for Fuseki databases
 resource "azurerm_storage_share" "fuseki_data" {
   count              = var.deploy_fuseki ? 1 : 0
   name               = "fuseki-data"
   storage_account_id = azurerm_storage_account.fuseki[0].id
-  quota              = 5 # 5GB should be enough for dev
+  quota              = 5
 }
 
-# Container App Environment Storage for Fuseki
 resource "azurerm_container_app_environment_storage" "fuseki" {
   count                        = var.deploy_fuseki ? 1 : 0
   name                         = "fuseki-storage"
@@ -67,9 +52,8 @@ locals {
   fuseki_auth_enforced   = local.fuseki_auth_configured && var.fuseki_auth_enforced
 }
 
-# Fuseki's own identity for reading fuseki-password from the per-env vault. Created as soon as
-# the secret id is set, but attached to the app only when enforcement is on, so its access
-# policy (environments/<env>/keyvault.tf) is in place before Fuseki ever validates the reference.
+# Created when the secret id is set but attached only when enforcement is on, so its
+# access policy exists before Fuseki validates the reference.
 resource "azurerm_user_assigned_identity" "fuseki_kv" {
   count               = local.fuseki_auth_configured ? 1 : 0
   name                = "ismd-tool-fuseki-kv-${var.environment}"
@@ -84,7 +68,6 @@ resource "azurerm_user_assigned_identity" "fuseki_kv" {
   }
 }
 
-# Fuseki Container App for Tool
 resource "azurerm_container_app" "fuseki" {
   count                        = var.deploy_fuseki ? 1 : 0
   name                         = "ismd-tool-fuseki-${var.environment}"
@@ -112,26 +95,17 @@ resource "azurerm_container_app" "fuseki" {
   }
 
   template {
-    min_replicas = var.min_replicas
-    # LOAD-BEARING — do not scale above 1. This is a data-integrity constraint, not
-    # a cost choice. Fuseki stores TDB2 on the Azure Files share mounted below, and
-    # TDB2 is strictly single-writer: it guards the dataset with an on-disk lock.
-    # A second replica mounting the same share either fails to acquire the lock or,
-    # worse, corrupts the dataset — and this holds the tool's actual content, which
-    # is NOT in Postgres. Recovering means the clear/reset procedure.
-    # Scaling out would require a different store or a real Fuseki HA setup.
+    min_replicas                     = var.min_replicas
+    termination_grace_period_seconds = 120
+    # Do not scale above 1: TDB2 is single-writer (on-disk lock on the Azure Files share),
+    # and a second replica fails to lock or corrupts the dataset.
     max_replicas = 1
 
     container {
       name  = "fuseki"
       image = var.fuseki_image
       cpu   = var.fuseki_cpu
-      # Defaults 1.0 / 6Gi. Bumped 2 → 4 GiB (2026-05-26) after an OOM-kill restart
-      # loop in DEV, 4 → 6 GiB (2026-05-27) after memory_high fired at 3.4 GiB.
-      # Cause found 2026-10-07: the image never sets JVM_ARGS, so Jena's
-      # fuseki-server script falls back to -Xmx4G (Jena 5.4.0, line 105) and the
-      # heap simply grows towards 4 GiB. Set fuseki_jvm_args to cap it instead of
-      # raising memory further (DEV does, to fit the Consumption 1:2 ratio).
+      # Without JVM_ARGS, Jena's fuseki-server falls back to -Xmx4G; set fuseki_jvm_args to cap the heap.
       memory = var.fuseki_memory
 
       dynamic "env" {
@@ -142,7 +116,6 @@ resource "azurerm_container_app" "fuseki" {
         }
       }
 
-      # Read by docker/fuseki/fuseki-entrypoint.sh in ismd-tool-backend, which writes shiro.ini.
       # FUSEKI_AUTH_REQUIRED makes a missing secret fail closed instead of starting open.
       dynamic "env" {
         for_each = local.fuseki_auth_enforced ? [1] : []
@@ -171,15 +144,11 @@ resource "azurerm_container_app" "fuseki" {
         path = "/opt/fuseki/run/databases"
       }
 
-      # Generous startup grace so cold-start AzureFile mount + JVM warmup don't
-      # cascade into liveness restarts.
-      # Note: Container Apps caps failure_count_threshold at 30. Using 60s
-      # interval × 30 threshold = 30 min grace, covering the observed ~22 min
-      # cold-start gap with margin.
+      # Container Apps caps failure_count_threshold at 30; 60s x 30 = 30 min covers the slow cold start.
       startup_probe {
         transport               = "HTTP"
-        port                    = 3030
-        path                    = "/$/ping"
+        port                    = 3031
+        path                    = "/"
         interval_seconds        = 60
         failure_count_threshold = 30
         timeout                 = 5
@@ -187,15 +156,15 @@ resource "azurerm_container_app" "fuseki" {
 
       liveness_probe {
         transport        = "HTTP"
-        port             = 3030
-        path             = "/$/ping"
+        port             = 3031
+        path             = "/"
         interval_seconds = 30
       }
 
       readiness_probe {
         transport        = "HTTP"
-        port             = 3030
-        path             = "/$/ping"
+        port             = 3031
+        path             = "/"
         interval_seconds = 10
       }
     }
@@ -236,7 +205,6 @@ resource "azurerm_container_app" "fuseki" {
   ]
 }
 
-# Output the URLs for use by the backend
 output "postgres_jdbc_url" {
   description = "JDBC URL for PostgreSQL Flexible Server"
   value       = var.deploy_postgres ? "jdbc:postgresql://${var.postgres_fqdn}:5432/${var.postgres_db_name}?sslmode=require" : var.postgres_url

@@ -1,6 +1,3 @@
-# Monitoring module — composition root
-# See README.md for layout and phase rollout.
-
 locals {
   common_tags = {
     Environment = var.environment
@@ -8,16 +5,10 @@ locals {
     Component   = "Monitoring"
   }
 
-  # Whether to create the paging-tier action group
   enable_paging = length(var.paging_email_recipients) > 0
 
-  # Base URL for runbook links injected into alert descriptions. Each alert
-  # appends `<a href="${runbook_url_base}<slug>.md">📖 Runbook</a>` to its
-  # description so the Teams card has a clickable jump-to-runbook.
-  # Update this if the repo or branch changes.
   runbook_url_base = "https://github.com/datagov-cz/ismd-infrastructure/blob/main/docs/runbooks/"
 
-  # Helper: render the runbook anchor for a given slug. Used in alert descriptions.
   runbook_link = {
     for slug in [
       "replicas-zero", "http-5xx", "cpu-high", "memory-high", "restart-count",
@@ -25,12 +16,10 @@ locals {
       "postgres-storage-high", "postgres-connection-failures",
       "appgw-backend-unhealthy", "appgw-5xx", "availability",
       "la-ingestion-near-cap", "ghcr-pull-failure", "fuseki-auth-failure",
+      "fuseki-lock-stuck",
     ] : slug => " <a href=\"${local.runbook_url_base}${slug}.md\">📖 Runbook</a>"
   }
 
-  # Teams card localization. Static labels are baked in at terraform-time;
-  # runtime fields (severity, monitorCondition) are mapped via Logic App
-  # workflow expressions using the JSON literals below.
   card_strings = {
     cs = {
       header            = "🚨 DIA upozornění"
@@ -90,16 +79,11 @@ locals {
 
   s = local.card_strings[var.alert_card_language]
 
-  # Severity / status maps as Logic App workflow expressions — JSON literals
-  # embedded into the card content; index by the runtime field. Wrapped with
-  # coalesce so an unknown value renders the raw severity instead of empty.
   severity_lookup  = "@{coalesce(json('${replace(jsonencode(local.s.severity_map), "'", "''")}')?[triggerBody()?['data']?['essentials']?['severity']], triggerBody()?['data']?['essentials']?['severity'])}"
   condition_lookup = "@{coalesce(json('${replace(jsonencode(local.s.condition_map), "'", "''")}')?[triggerBody()?['data']?['essentials']?['monitorCondition']], triggerBody()?['data']?['essentials']?['monitorCondition'])}"
 
-  # Maintenance banner: shown when the alert fired within
-  # postgres_maintenance_banner_minutes of the Postgres window start. Compared as
-  # minute-of-week (Logic Apps dayOfWeek: 0 = Sunday, same as Flexible Server), mod
-  # 10080 so a window near Saturday midnight wraps into Sunday. Empty when no window.
+  # Minute-of-week comparison, mod 10080 so a window near Saturday midnight wraps into Sunday.
+  # Logic Apps dayOfWeek and Flexible Server both use 0 = Sunday.
   pg_mw        = var.postgres_maintenance_window
   fired_expr   = "triggerBody()?['data']?['essentials']?['firedDateTime']"
   fired_minute = "add(mul(dayOfWeek(${local.fired_expr}), 1440), add(mul(int(formatDateTime(${local.fired_expr}, 'HH')), 60), int(formatDateTime(${local.fired_expr}, 'mm'))))"
@@ -110,9 +94,6 @@ locals {
   ]), "'", "''")
   maintenance_banner = local.pg_mw == null ? "" : "@{if(less(mod(add(sub(${local.fired_minute}, ${local.pg_mw.day_of_week * 1440 + local.pg_mw.start_hour * 60 + local.pg_mw.start_minute}), 10080), 10080), ${var.postgres_maintenance_banner_minutes}), '${local.maintenance_html}', '')}"
 
-  # Full alert card content (used for top-level Fired post). Localized labels,
-  # localized severity + status, status timestamp adjusted for Resolved using
-  # resolvedDateTime, monitorService omitted when empty, portal deep-links.
   card_content_full = join("", [
     "<p><b>${local.s.header} — ${upper(var.environment)} — </b>${local.severity_lookup}</p>",
     local.maintenance_banner,

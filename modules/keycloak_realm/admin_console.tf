@@ -1,14 +1,5 @@
-# The realm's own admin console client (/admin/<realm>/console), created by Keycloak.
-#
-# Nobody in the ismd realm holds realm-management roles, so any realm user — NIA and
-# CAAIS citizens included — could sign in there and land on an empty console. Disabled
-# here so they cannot sign in at all. Master admins manage this realm from the MASTER
-# console, which uses the master realm's own clients and is unaffected.
-#
-# Adopted by an import block (keycloak-config/main.tf), not created. Every attribute
-# restates the live client as read on TEST 2026-09-18 except enabled. prevent_destroy:
-# turning disable_realm_admin_console off must not delete the built-in client — remove
-# it from state instead (terraform state rm), then re-enable it in Keycloak.
+# Disabled so realm users cannot sign in to an empty admin console; master admins use the master console.
+# prevent_destroy: turning disable_realm_admin_console off must not delete the built-in client; remove it from state instead.
 
 resource "keycloak_openid_client" "security_admin_console" {
   count = var.disable_realm_admin_console ? 1 : 0
@@ -35,7 +26,7 @@ resource "keycloak_openid_client" "security_admin_console" {
   frontchannel_logout_enabled  = false
   consent_required             = false
 
-  # Live values; the provider would otherwise default both to true.
+  # The provider would otherwise default both to true.
   backchannel_logout_session_required = false
   use_refresh_tokens                  = false
 

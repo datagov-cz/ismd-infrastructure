@@ -1,10 +1,3 @@
-# Reusable ismd realm template. Manages only custom resources (realm, ismd-app
-# client, ADMIN/USER roles, default-roles, optional SMTP). Keycloak owns its
-# built-in clients/roles/flows/scopes — we do not declare those.
-#
-# Users are NEVER managed here: they are runtime data in Postgres and stay
-# environment-local. Re-applying this module never creates or deletes users.
-
 variable "realm_name" {
   description = "Realm id/name. Changing this forces realm replacement (drops users) — do not change."
   type        = string
@@ -14,6 +7,24 @@ variable "realm_name" {
 variable "realm_display_name" {
   type    = string
   default = "ismd"
+}
+
+variable "realm_display_name_html" {
+  description = "Realm display name as HTML, rendered in the login page header. null = unset."
+  type        = string
+  default     = null
+}
+
+variable "login_theme" {
+  description = "Login theme. Must exist in the running Keycloak image. null = Keycloak's stock theme."
+  type        = string
+  default     = null
+}
+
+variable "supported_locales" {
+  description = "Realm locales; the first is the default. [] = internationalization off."
+  type        = list(string)
+  default     = []
 }
 
 variable "realm_enabled" {
@@ -27,10 +38,8 @@ variable "ssl_required" {
   default     = "external"
 }
 
-# --- Session lifetimes ---
-
 variable "sso_session_idle_timeout" {
-  description = "SSO session idle timeout (Go duration, e.g. '10h'). How long with no activity before the session dies. Set ≥ longest expected inactivity gap so a dev isn't logged out over lunch/meetings."
+  description = "SSO session idle timeout (Go duration, e.g. '10h'). How long with no activity before the session dies."
   type        = string
   default     = "10h"
 }
@@ -41,39 +50,31 @@ variable "sso_session_max_lifespan" {
   default     = "10h"
 }
 
-# --- Login / registration flags ---
-
 variable "login_with_email_allowed" {
   type    = bool
   default = true
 }
 
 variable "registration_allowed" {
-  description = "Self-registration. Kept false: access is gated by account provisioning, not open sign-up (CAAIS workaround)."
+  description = "Self-registration. Access is gated by account provisioning, not open sign-up."
   type        = bool
   default     = false
 }
 
 variable "reset_password_allowed" {
-  description = "Forgot-password flow. Requires working SMTP — keep false until ACS SMTP creds are live."
+  description = "Forgot-password flow. Requires working SMTP."
   type        = bool
   default     = false
 }
 
 variable "verify_email" {
-  description = "Email verification on account actions. Requires working SMTP — keep false until ACS SMTP creds are live."
+  description = "Email verification on account actions. Requires working SMTP."
   type        = bool
   default     = false
 }
 
 variable "extra_default_roles" {
-  description = <<-EOT
-    Roles auto-assigned to every new user, on top of the USER role this module
-    always appends. Includes Keycloak's built-in defaults (offline_access,
-    uma_authorization, and the account client roles) so importing the existing
-    realm does NOT strip self-service account management — keycloak_default_roles
-    reconciles the whole composite, so anything omitted here gets removed.
-  EOT
+  description = "Roles auto-assigned to every new user, on top of the USER role this module always appends. keycloak_default_roles reconciles the whole composite, so any built-in default omitted here is removed."
   type        = list(string)
   default = [
     "offline_access",
@@ -82,8 +83,6 @@ variable "extra_default_roles" {
     "account/manage-account",
   ]
 }
-
-# --- ismd-app client ---
 
 variable "ismd_app_root_url" {
   description = "Root/base URL of the app, e.g. https://oha03.dia.gov.cz/popisujeme"
@@ -105,33 +104,25 @@ variable "ismd_app_post_logout_redirect_uris" {
 }
 
 variable "additional_redirect_uris" {
-  description = "Extra valid redirect URIs (e.g. http://localhost:3000/* for the local-frontend → deployed-backend dev loop). Keep empty on TEST/PROD."
+  description = "Extra valid redirect URIs (e.g. http://localhost:3000/*). Keep empty wherever localhost must not be trusted."
   type        = list(string)
   default     = []
 }
 
 variable "additional_web_origins" {
-  description = "Extra CORS web origins (e.g. http://localhost:3000). DEV-only; keep empty on TEST/PROD."
+  description = "Extra CORS web origins (e.g. http://localhost:3000). Keep empty wherever localhost must not be trusted."
   type        = list(string)
   default     = []
 }
 
 variable "additional_post_logout_redirect_uris" {
-  description = "Extra post-logout redirect URIs (e.g. http://localhost:3000/*). DEV-only; keep empty on TEST/PROD."
+  description = "Extra post-logout redirect URIs (e.g. http://localhost:3000/*). Keep empty wherever localhost must not be trusted."
   type        = list(string)
   default     = []
 }
 
-# --- CAAIS identity provider (brokered OIDC, mTLS) ---
-
-variable "enable_caais" {
-  description = "Render the CAAIS identity provider + claim mappers. Keep false until the client_id and endpoint URLs are set per env AND the container-side mTLS keystore is live."
-  type        = bool
-  default     = false
-}
-
 variable "caais_client_id" {
-  description = "CAAIS-issued Relying Party (AIS) identifier. Not a secret. Required when enable_caais = true."
+  description = "CAAIS-issued Relying Party (AIS) identifier. Not a secret."
   type        = string
   default     = ""
 }
@@ -161,19 +152,19 @@ variable "caais_user_info_url" {
 }
 
 variable "caais_issuer" {
-  description = "CAAIS issuer (iss) for token validation; take from the .well-known/openid-configuration. Empty = skip issuer validation."
+  description = "CAAIS issuer (iss) for token validation, from .well-known/openid-configuration. Empty = skip issuer validation."
   type        = string
   default     = ""
 }
 
 variable "caais_logout_url" {
-  description = "CAAIS end_session endpoint (rest- host), e.g. https://rest-openidconnectapi.caais-test-ext.gov.cz/oauth2/end_session. Set so Keycloak propagates logout to CAAIS (single-logout). Empty = no IdP logout URL."
+  description = "CAAIS end_session endpoint (rest- host), e.g. https://rest-openidconnectapi.caais-test-ext.gov.cz/oauth2/end_session. Lets Keycloak propagate logout to CAAIS. Empty = no IdP logout URL."
   type        = string
   default     = ""
 }
 
 variable "caais_default_scopes" {
-  description = "Scopes requested from CAAIS. Start minimal; widen later with a plain apply (users re-login to pick up new claims)."
+  description = "Scopes requested from CAAIS."
   type        = string
   default     = "openid profile"
 }
@@ -184,29 +175,27 @@ variable "caais_validate_signature" {
   default     = true
 }
 
-# --- NIA identity provider (direct Národní bod registration, brokered OIDC) ---
-
 variable "enable_nia" {
-  description = "Render the NIA identity provider + claim mappers. Keep false until nia_client_id (the registered Unikátní URL) is issued by the národní bod."
+  description = "Render the NIA identity provider + claim mappers. Requires nia_client_id."
   type        = bool
   default     = false
 }
 
 variable "nia_client_id" {
-  description = "The 'Unikátní URL' registered with NIA — NIA uses it as the OIDC client_id (SeP handbook ch. 8.3). Must match the registration exactly. Not a secret. Required when enable_nia = true."
+  description = "The 'Unikátní URL' registered with NIA — NIA uses it as the OIDC client_id. Must match the registration exactly. Not a secret. Required when enable_nia = true."
   type        = string
   default     = ""
 }
 
 variable "nia_client_secret" {
-  description = "Client secret for the NIA token endpoint. Leave empty — NIA issues none; its token request takes client_id, grant_type and code only (NIA developer wiki, OpenID Connect protokol). If one is ever issued, supply via TF_VAR_nia_client_secret, never in tfvars."
+  description = "Client secret for the NIA token endpoint. Leave empty: NIA issues none. If one is ever issued, supply via TF_VAR_nia_client_secret, never in tfvars."
   type        = string
   default     = ""
   sensitive   = true
 }
 
 variable "nia_client_auth_method" {
-  description = "Keycloak clientAuthMethod for the NIA token request body. client_secret_post is the only value NIA's discovery document advertises; do not change without checking it."
+  description = "Keycloak clientAuthMethod for the NIA token request body. client_secret_post is the only value NIA's discovery document advertises."
   type        = string
   default     = "client_secret_post"
 }
@@ -218,43 +207,43 @@ variable "nia_authorization_url" {
 }
 
 variable "nia_token_url" {
-  description = "NIA token endpoint, e.g. https://tnia.identita.gov.cz/fpsts/oidc/token. Unlike CAAIS this is the SAME host as authorize — there is no separate mTLS host."
+  description = "NIA token endpoint, e.g. https://tnia.identita.gov.cz/fpsts/oidc/token. Same host as authorize; there is no separate mTLS host."
   type        = string
   default     = ""
 }
 
 variable "nia_jwks_url" {
-  description = "NIA JWKS endpoint, e.g. https://tnia.identita.gov.cz/FPSTS/oidc/openid-configuration-jwks. Absent from the SeP handbook but present in the discovery document at /fpsts/oidc/openid-configuration. Keys are RS256."
+  description = "NIA JWKS endpoint, e.g. https://tnia.identita.gov.cz/FPSTS/oidc/openid-configuration-jwks, from the discovery document. Keys are RS256."
   type        = string
   default     = ""
 }
 
 variable "nia_user_info_url" {
-  description = "NIA userinfo endpoint, e.g. https://tnia.identita.gov.cz/FPSTS/oidc/userinfo. Absent from the handbook, present in discovery. Empty to rely on id_token claims."
+  description = "NIA userinfo endpoint, e.g. https://tnia.identita.gov.cz/FPSTS/oidc/userinfo. Empty to rely on id_token claims."
   type        = string
   default     = ""
 }
 
 variable "nia_issuer" {
-  description = "NIA issuer (iss). It is the URN 'urn:microsoft:cgg2010:fpsts' — NOT a URL, and IDENTICAL on test and prod, so it cannot distinguish environments. Empty = skip issuer validation."
+  description = "NIA issuer (iss). It is the URN 'urn:microsoft:cgg2010:fpsts', not a URL, and identical on test and prod. Empty = skip issuer validation."
   type        = string
   default     = ""
 }
 
 variable "nia_logout_url" {
-  description = "NIA endsession endpoint, e.g. https://tnia.identita.gov.cz/fpsts/oidc/endsession. Set so Keycloak propagates logout to NIA — the národní bod uses SSO across all service providers, so without it the session survives our logout."
+  description = "NIA endsession endpoint, e.g. https://tnia.identita.gov.cz/fpsts/oidc/endsession. Lets Keycloak propagate logout to NIA; NIA uses SSO across all service providers, so without it the session survives our logout."
   type        = string
   default     = ""
 }
 
 variable "nia_default_scopes" {
-  description = "Scopes requested from NIA. NOTE: 'profile' is NOT in NIA's scopes_supported — do not copy the CAAIS value. Supported: openid, forceauthn, publicsector, privatesector, ispassive, and the LoA scopes loalow/loasubstantial/loahigh/loamin/loamax/loabetter/loaexact. Append the LoA scope once DIA settles the required level (alternatively pass it via acr_values)."
+  description = "Scopes requested from NIA. 'profile' is not in NIA's scopes_supported. Supported: openid, forceauthn, publicsector, privatesector, ispassive, and the LoA scopes loalow/loasubstantial/loahigh/loamin/loamax/loabetter/loaexact."
   type        = string
   default     = "openid"
 }
 
 variable "nia_validate_signature" {
-  description = "Validate NIA id_token signatures against nia_jwks_url. Defaults TRUE: NIA publishes a JWKS endpoint in its discovery document and signs with RS256."
+  description = "Validate NIA id_token signatures against nia_jwks_url. NIA publishes a JWKS endpoint and signs with RS256."
   type        = bool
   default     = true
 }
@@ -284,27 +273,25 @@ variable "account_console_enabled" {
 }
 
 variable "disable_realm_admin_console" {
-  description = "Manage the realm's built-in security-admin-console client and set it disabled. The client must be imported into state first (keycloak-config/main.tf)."
+  description = "Manage the realm's built-in security-admin-console client and set it disabled. The client must be imported into state first."
   type        = bool
   default     = false
 }
 
 variable "nia_provider_id" {
-  description = "Keycloak identity-provider type for NIA. \"nia-oidc\" is the custom broker from the ismd-tool-keycloak image (fills the missing sub from PersonIdentifier, sends claims); the stock \"oidc\" cannot complete a NIA login. Switch only once that image runs in the environment."
+  description = "Keycloak identity-provider type for NIA. \"nia-oidc\" is the custom broker from the ismd-tool-keycloak image (fills the missing sub from PersonIdentifier, sends claims); the stock \"oidc\" cannot complete a NIA login."
   type        = string
   default     = "oidc"
 }
 
 variable "nia_requested_claims" {
-  description = "eIDAS attributes requested from NIA on every login (sent as the claims parameter by nia-oidc). PersonIdentifier is required — it becomes the brokered user id."
+  description = "eIDAS attributes requested from NIA on every login (sent as the claims parameter by nia-oidc). PersonIdentifier is required; it becomes the brokered user id."
   type        = list(string)
   default     = []
 }
 
-# --- SMTP (ACS) ---
-
 variable "smtp_enabled" {
-  description = "Render the realm smtp_server block. Leave false until ACS SMTP username/password (Layer A) are provided."
+  description = "Render the realm smtp_server block. Requires ACS SMTP username/password."
   type        = bool
   default     = false
 }
@@ -320,7 +307,7 @@ variable "smtp_port" {
 }
 
 variable "smtp_from" {
-  description = "Sender address. ACS managed-domain (DoNotReply@<guid>.azurecomm.net) now; auth.dia.gov.cz later."
+  description = "Sender address, e.g. an ACS managed-domain address (DoNotReply@<guid>.azurecomm.net)."
   type        = string
   default     = ""
 }

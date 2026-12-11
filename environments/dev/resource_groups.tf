@@ -1,6 +1,3 @@
-# Dev Environment — resource groups
-
-# Validator resource group (moved from old validator_environment module)
 resource "azurerm_resource_group" "validator" {
   name     = var.validator_resource_group_name
   location = var.location

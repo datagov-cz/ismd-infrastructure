@@ -1,6 +1,4 @@
 # PROD realm config. Apply with: ../terraw.sh switch prod && ../terraw.sh apply
-# NOTE: the tool + Keycloak are not deployed in PROD yet — do not apply this
-# workspace until PROD Keycloak is up and reachable. Scaffolded for completeness.
 # Secrets: TF_VAR_tool_keycloak_admin_password is fetched by terraw from
 # ismd-kv-prod/keycloak-admin-password (.terraw-vault-map).
 
@@ -17,10 +15,7 @@ verify_email           = false
 smtp_enabled = false
 
 # --- CAAIS (PRODUCTION gateway) ---
-# Endpoints pre-filled from the docs. Flip enable_caais to true only once the
-# PROD client_id is issued and the container mTLS keystore is live.
-enable_caais            = false
-caais_client_id         = "" # fill when issued (TF_VAR_caais_client_id or here)
+caais_client_id         = "ISMD"
 caais_authorization_url = "https://rest-openidconnectapi.caais.gov.cz/oauth2/authorize"
 caais_token_url         = "https://cert-openidconnectapi.caais.gov.cz/oauth2/token"
 caais_jwks_url          = "https://rest-openidconnectapi.caais.gov.cz/oauth2/jwks"
@@ -64,11 +59,13 @@ nia_requested_claims = ["PersonIdentifier", "CurrentGivenName", "CurrentFamilyNa
 # User profile and account console — same as TEST (see test.tfvars for the reasoning).
 manage_user_profile         = true
 user_profile_email_required = false
-user_profile_names_required = true
+user_profile_names_required = false
 account_console_enabled     = false
 
-# The admin-console lockdown imports the realm's security-admin-console client by UUID,
-# which only exists once the PROD realm is created. Second pass: read the UUID
-# (GET /admin/realms/ismd/clients?clientId=security-admin-console), then set
-# disable_realm_admin_console = true and realm_admin_console_client_uuid.
-disable_realm_admin_console = false
+disable_realm_admin_console     = true
+realm_admin_console_client_uuid = "57a00b27-3d32-4943-b9a5-c9edfafb1fd4"
+
+realm_display_name      = "Informační systém pro modelování dat"
+realm_display_name_html = "Informační systém pro modelování dat"
+login_theme             = "ismd"
+supported_locales       = ["cs"]
