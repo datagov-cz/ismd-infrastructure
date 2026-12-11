@@ -129,6 +129,7 @@ pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/
 pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-dev.vault.azure.net/secrets/pg-backup-encryption-key"
 
 validator_enable_ontology_violation_download = false
+validator_spring_profile                     = "production"
 validator_validation_rules = {
   "local-alternativní-název-stejný"            = true
   "local-charakteristika-hodnota-regex"        = false
