@@ -1,13 +1,6 @@
-# Application Gateway Configuration for Validator App
-# This file contains all configuration data for the Validator application across all environments
-
 locals {
-  # Environment-specific settings
   validator_environments = ["dev", "test", "prod"]
 
-  # Backend Address Pools
-  # Note: be-pool removed — validator backend now has internal ingress only (BFF pattern).
-  # All traffic routes through the Next.js frontend; App Gateway only needs fe-pool.
   validator_backend_pools = [
     for env in local.validator_environments : {
       name  = "validator-${env}-fe-pool"
@@ -15,8 +8,6 @@ locals {
     }
   ]
 
-  # Health Probes
-  # Note: be-probe removed — backend is internal only, unreachable from App Gateway.
   validator_probes = [
     for env in local.validator_environments : {
       name                                      = "validator-${env}-fe-probe"
@@ -30,8 +21,6 @@ locals {
     }
   ]
 
-  # Backend HTTP Settings
-  # Note: be-http-settings removed — backend is internal only, all traffic goes through frontend.
   validator_backend_http_settings = [
     for env in local.validator_environments : {
       name                                = "validator-${env}-fe-http-settings"
@@ -41,14 +30,12 @@ locals {
       request_timeout                     = 60
       probe_name                          = "validator-${env}-fe-probe"
       pick_host_name_from_backend_address = true
-      path                                = null # Do not rewrite path — app expects /validujeme prefix
+      path                                = null # the app expects the /validujeme prefix
     }
   ]
 
-  # HTTP Listeners (hostname-based)
   validator_http_listeners = flatten([
     for env in local.validator_environments : [
-      # HTTP listener IPv4
       {
         name                           = "http-host-${env}-listener"
         frontend_ip_configuration_name = "appGwPublicFrontendIpIPv4"
@@ -58,7 +45,6 @@ locals {
         ssl_certificate_name           = null
         enabled                        = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTPS listener IPv4
       {
         name                           = "https-host-${env}-listener"
         frontend_ip_configuration_name = "appGwPublicFrontendIpIPv4"
@@ -68,7 +54,6 @@ locals {
         ssl_certificate_name           = "datagov-cz"
         enabled                        = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTP listener IPv6
       {
         name                           = "http-host-${env}-listener-ipv6"
         frontend_ip_configuration_name = "appGwPublicFrontendIpIPv6"
@@ -78,7 +63,6 @@ locals {
         ssl_certificate_name           = null
         enabled                        = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTPS listener IPv6
       {
         name                           = "https-host-${env}-listener-ipv6"
         frontend_ip_configuration_name = "appGwPublicFrontendIpIPv6"
@@ -91,26 +75,18 @@ locals {
     ]
   ])
 
-  # Filter enabled listeners
   validator_http_listeners_enabled = [
     for listener in local.validator_http_listeners : listener if listener.enabled
   ]
 
-  # URL Path Maps (combined validator + tool paths)
-  #
-  # Default is a backend, not a redirect: App Gateway skips the WAF for requests
-  # answered by a redirect, so the old default redirect to /validujeme let every
-  # unrouted path bypass it (verified 2026-10-07). With a backend default the WAF
-  # sees them and BlockUnroutedPaths (waf_policy.tf) answers 403 before the
-  # validator is reached.
+  # The default must be a backend, not a redirect: App Gateway skips the WAF for redirected
+  # requests, so unrouted paths would bypass BlockUnroutedPaths (waf_policy.tf).
   validator_url_path_maps = [
     for env in local.validator_environments : {
       name                                = "path-map-${env}"
       default_backend_address_pool_name   = "validator-${env}-fe-pool"
       default_backend_http_settings_name  = "validator-${env}-fe-http-settings"
       default_redirect_configuration_name = null
-      # api-rule removed — backend is internal only. All /validujeme/* routes to frontend;
-      # Next.js rewrites proxy /validujeme/api/* → backend server-side.
       path_rules = concat([
         {
           name                       = "frontend-rule-${env}"
@@ -122,10 +98,8 @@ locals {
     }
   ]
 
-  # Request Routing Rules
   validator_request_routing_rules = flatten([
     for env in local.validator_environments : [
-      # HTTP rule IPv4
       {
         name               = "http-host-${env}-rule"
         rule_type          = "PathBasedRouting"
@@ -134,7 +108,6 @@ locals {
         priority           = env == "dev" ? 150 : env == "test" ? 200 : 250
         enabled            = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTPS rule IPv4
       {
         name               = "https-host-${env}-rule"
         rule_type          = "PathBasedRouting"
@@ -143,7 +116,6 @@ locals {
         priority           = env == "dev" ? 151 : env == "test" ? 201 : 251
         enabled            = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTP rule IPv6
       {
         name               = "http-host-${env}-rule-ipv6"
         rule_type          = "PathBasedRouting"
@@ -152,7 +124,6 @@ locals {
         priority           = env == "dev" ? 152 : env == "test" ? 202 : 252
         enabled            = env == "dev" ? var.dev_hostname != "" : env == "test" ? var.test_hostname != "" : var.prod_hostname != ""
       },
-      # HTTPS rule IPv6
       {
         name               = "https-host-${env}-rule-ipv6"
         rule_type          = "PathBasedRouting"
@@ -164,14 +135,12 @@ locals {
     ]
   ])
 
-  # Filter enabled routing rules
   validator_request_routing_rules_enabled = [
     for rule in local.validator_request_routing_rules : rule if rule.enabled
   ]
 }
 
 locals {
-  # Pools emptied while dev is switched off (var.dev_enabled = false).
   dev_backend_pool_names = [
     "validator-dev-fe-pool",
     "tool-dev-fe-pool",

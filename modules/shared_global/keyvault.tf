@@ -1,16 +1,5 @@
-# Global Key Vault — source of truth for cross-env secrets, primarily the App
-# Gateway TLS cert. Terraform manages the vault + access policies; secret VALUES
-# are seeded out-of-band (`az keyvault secret set`) and NEVER stored in state (no
-# azurerm_key_vault_secret).
-#
-# Access-policy mode (not Azure RBAC): the operator is directory-locked out of
-# creating RBAC role assignments, so grants are self-serve resource-plane access
-# policies. The precedent vault (ismd-keyvault) is also access-policy mode.
-#
-# Stands up EMPTY for now. The AppGW cert cutover (repoint
-# ssl_certificate_keyvault_secret_id here + grant the AppGW identity + seed the
-# cert value) is a separate, gated step pending cert-renewal ownership — see the
-# migration plan. This file does NOT touch the current cert reference.
+# Secret values are seeded out-of-band and never stored in state (no azurerm_key_vault_secret).
+# Access policies are used instead of RBAC because role assignments cannot be created.
 
 data "azurerm_client_config" "current" {}
 
@@ -23,10 +12,7 @@ resource "azurerm_key_vault" "global" {
 
   rbac_authorization_enabled = false
 
-  # Blast-radius net for keeping the vault in a TF-managed RG: a destroy
-  # soft-deletes (recoverable), never hard-deletes. Irreversible once enabled.
-  # Does not affect versioning — cert/secret rotation writes a new version.
-  # Global is prod-grade (holds the AppGW cert) → 90-day retention.
+  # Purge protection is irreversible once enabled.
   purge_protection_enabled   = true
   soft_delete_retention_days = 90
 
@@ -37,10 +23,7 @@ resource "azurerm_key_vault" "global" {
   }
 }
 
-# Operator data-plane grant so secret VALUES can be seeded/rotated via CLI
-# (`az keyvault secret set`). Object ids come from TF_VAR_keyvault_operator_object_ids
-# in the gitignored shared-global env file — never commit personal principal ids.
-# The AppGW identity's read grant is added with the cert cutover, not here.
+# Operator object ids come from the gitignored env file; never commit personal principal ids.
 resource "azurerm_key_vault_access_policy" "operators" {
   for_each = toset(var.keyvault_operator_object_ids)
 
@@ -50,17 +33,9 @@ resource "azurerm_key_vault_access_policy" "operators" {
 
   secret_permissions = ["Get", "List", "Set", "Delete", "Recover"]
 
-  # Certificate perms so operators can import/manage the AppGW cert as a KV
-  # Certificate object (expiry tracking). The AppGW identity reads it via the
-  # auto-exposed secret path (secret get), so it needs no cert perms.
   certificate_permissions = ["Get", "List", "Import", "Create", "Update", "Delete", "Recover", "ManageContacts"]
 }
 
-# App Gateway's managed identity — the existing client-owned `ismd-identity` that the
-# AppGW already uses to pull its TLS cert. Grant it read on the global vault so the
-# AppGW can source the `datagov-cz` cert here once ssl_certificate_keyvault_secret_id
-# is repointed. Kept as the existing identity for minimal change; a dedicated AppGW
-# identity can follow with the client-RG (ismd-asistent) assimilation.
 data "azurerm_user_assigned_identity" "appgw" {
   name                = "ismd-identity"
   resource_group_name = "ismd-asistent-test"
@@ -71,7 +46,7 @@ resource "azurerm_key_vault_access_policy" "appgw" {
   tenant_id    = data.azurerm_client_config.current.tenant_id
   object_id    = data.azurerm_user_assigned_identity.appgw.principal_id
 
-  # AppGW pulls the cert via the secret path; certificate get included for parity.
+  # The AppGW reads the cert through the secret path.
   secret_permissions      = ["Get"]
   certificate_permissions = ["Get"]
 }

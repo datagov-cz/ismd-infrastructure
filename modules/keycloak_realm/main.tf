@@ -7,27 +7,32 @@ terraform {
 }
 
 resource "keycloak_realm" "ismd" {
-  realm        = var.realm_name
-  enabled      = var.realm_enabled
-  display_name = var.realm_display_name
-  ssl_required = var.ssl_required
+  realm             = var.realm_name
+  enabled           = var.realm_enabled
+  display_name      = var.realm_display_name
+  display_name_html = var.realm_display_name_html
+  ssl_required      = var.ssl_required
+
+  login_theme = var.login_theme
+
+  dynamic "internationalization" {
+    for_each = length(var.supported_locales) > 0 ? [1] : []
+    content {
+      supported_locales = var.supported_locales
+      default_locale    = var.supported_locales[0]
+    }
+  }
 
   login_with_email_allowed = var.login_with_email_allowed
   registration_allowed     = var.registration_allowed
   reset_password_allowed   = var.reset_password_allowed
   verify_email             = var.verify_email
 
-  # Pin to the realm's current value so import is a no-op (also the KC default).
   default_signature_algorithm = "RS256"
 
-  # Session lifetimes. Sized so a dev logs in once and stays logged in for the
-  # workday: idle ≥ longest inactivity gap, max = hard ceiling before re-auth.
-  # Access tokens stay short (KC default ~5m) and are refreshed under the hood —
-  # do NOT lengthen those for "stay logged in".
   sso_session_idle_timeout = var.sso_session_idle_timeout
   sso_session_max_lifespan = var.sso_session_max_lifespan
 
-  # Only rendered once real ACS SMTP credentials are supplied (smtp_enabled).
   dynamic "smtp_server" {
     for_each = var.smtp_enabled ? [1] : []
     content {
@@ -45,13 +50,12 @@ resource "keycloak_realm" "ismd" {
     }
   }
 
-  # Changing realm name would destroy+recreate the realm and drop users.
+  # Changing the realm name destroys and recreates the realm and drops users.
   lifecycle {
     prevent_destroy = true
   }
 }
 
-# Custom realm roles (the only non-built-in roles in the export).
 resource "keycloak_role" "user" {
   realm_id = keycloak_realm.ismd.id
   name     = "USER"
@@ -62,8 +66,7 @@ resource "keycloak_role" "admin" {
   name     = "ADMIN"
 }
 
-# Auto-assign USER to every new user (on top of Keycloak's built-in defaults).
-# ADMIN is intentionally NOT here — it stays a deliberate, manual grant.
+# ADMIN is intentionally not a default role; it stays a manual grant.
 resource "keycloak_default_roles" "default" {
   realm_id = keycloak_realm.ismd.id
   default_roles = concat(
@@ -72,8 +75,6 @@ resource "keycloak_default_roles" "default" {
   )
 }
 
-# The single custom OIDC client. Public client, standard + direct-access flows
-# (matches the DEV realm export).
 resource "keycloak_openid_client" "ismd_app" {
   realm_id  = keycloak_realm.ismd.id
   client_id = "ismd-app"
@@ -85,13 +86,7 @@ resource "keycloak_openid_client" "ismd_app" {
   implicit_flow_enabled        = false
   service_accounts_enabled     = false
 
-  # Refresh tokens MUST stay on. With this off Keycloak issues no refresh token in
-  # the authorization-code flow, so next-auth's refreshAccessToken has nothing to
-  # send and every session dies at the access-token lifespan (5 min) regardless of
-  # the 10h SSO session. That was the cause of the mid-work logouts on TEST,
-  # confirmed 2026-08-28 — see ../../TODO-SESSION-REFRESH.md. It was previously
-  # pinned false to match the imported realm; the import fidelity was preserving a
-  # bug. Do not flip this back.
+  # Must stay true: without a refresh token next-auth cannot refresh, and sessions die at the access-token lifespan.
   use_refresh_tokens = true
 
   root_url                        = var.ismd_app_root_url
