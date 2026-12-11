@@ -9,7 +9,7 @@ tool_resource_group_name      = "ismd-tool-prod"
 
 # Validator container images
 frontend_image     = "ghcr.io/datagov-cz/ismd-validator-frontend"
-frontend_image_tag = "1.0.5"
+frontend_image_tag = "1.0.6"
 backend_image      = "ghcr.io/datagov-cz/ismd-validator-backend"
 backend_image_tag  = "1.0.3"
 
@@ -57,13 +57,6 @@ deploy_tool_apps = true
 validator_site_status = "live"
 tool_site_status      = "live"
 
-# Validator frontend v1.0.4+ calls the backend through its BFF route
-# (/validujeme/api/backend/*), which needs BE_URL. Backend ingress is internal-only.
-validator_use_bff = true
-
-# Monitoring — paging_email_recipients is fed from .env.prod (TF_VAR_paging_email_recipients).
-deploy_monitoring = true
-
 # Key Vault secret references (Class A — non-secret pointers; the secret VALUES live
 # in ismd-kv-prod). Safe to commit.
 tool_app_insights_kv_secret_id                      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
@@ -72,7 +65,6 @@ tool_postgres_password_kv_secret_id                 = "https://ismd-kv-prod.vaul
 tool_keycloak_client_secret_kv_secret_id            = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"
 tool_esbirka_api_key_kv_secret_id                   = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
 tool_fuseki_password_kv_secret_id                   = "https://ismd-kv-prod.vault.azure.net/secrets/fuseki-password"
-tool_fuseki_lock_handover                           = true
 tool_frontend_app_insights_kv_secret_id             = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
 tool_frontend_nextauth_secret_kv_secret_id          = "https://ismd-kv-prod.vault.azure.net/secrets/nextauth-secret"
 tool_frontend_keycloak_client_secret_kv_secret_id   = "https://ismd-kv-prod.vault.azure.net/secrets/keycloak-client-secret"
@@ -92,3 +84,30 @@ tool_caais_keystore_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.ne
 
 pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password"
 pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-prod.vault.azure.net/secrets/pg-backup-encryption-key"
+
+deploy_ai_apps    = true
+deploy_ai_foundry = true
+
+ai_resource_group_name = "ismd-ai-prod"
+ai_backend_image       = "ghcr.io/datagov-cz/ismd-ai"
+ai_backend_image_tag   = "0.1.0"
+
+ai_foundry_location            = "swedencentral"
+ai_foundry_deployment_name     = "gpt-4o-mini-prod"
+ai_foundry_model_name          = "gpt-4o-mini"
+ai_foundry_model_version       = "2024-07-18"
+ai_foundry_deployment_sku      = "DataZoneStandard"
+ai_foundry_deployment_capacity = 50
+
+ai_llm_enabled              = true
+ai_llm_provider             = "AZURE_OPENAI"
+ai_llm_endpoint_url         = "https://ismd-openai-prod.openai.azure.com/openai/v1/responses"
+ai_llm_model                = "gpt-4o-mini-prod"
+ai_llm_api_key_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/app-llm-api-key"
+
+ai_app_environment            = "production"
+ai_tokens_max_allowed_per_day = 50000
+
+ai_db_user                        = "ismd_ai_app"
+ai_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secrets/postgres-password-ai"
+ai_app_insights_kv_secret_id      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"

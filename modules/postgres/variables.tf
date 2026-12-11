@@ -9,16 +9,7 @@ variable "location" {
 }
 
 variable "resource_group_name" {
-  description = <<-EOT
-    Resource group holding the Flexible Server. Intended to be the per-env shared
-    RG (ismd-shared-<env>), since the server is shared by tool, keycloak and ai.
-
-    CHANGING THIS FORCES REPLACEMENT — destroy + recreate, i.e. total data loss for
-    every database on the server. To relocate the server, move it out of band with
-    `az resource move`, then `terraform state rm` + `terraform import` each address
-    at its new id, and only then change this value. See
-    docs/postgres-shared-move-plan.md.
-  EOT
+  description = "Resource group holding the Flexible Server. Changing it forces replacement (data loss for every database on the server)."
   type        = string
 }
 
@@ -52,14 +43,8 @@ variable "postgres_storage_mb" {
   default     = 32768
 }
 
-variable "allow_azure_services" {
-  description = "Emit the blanket AllowAzureServices (0.0.0.0) firewall rule, which admits any Azure-hosted resource in any tenant. Only needed while apps reach the PUBLIC endpoint; set false once they use the private endpoint."
-  type        = bool
-  default     = true
-}
-
 variable "app_outbound_ips" {
-  description = "Stable app egress IPs to allowlist. Empty until a NAT gateway provides one; when populated, set allow_azure_services = false."
+  description = "Stable app egress IPs to allowlist."
   type        = list(string)
   default     = []
 }
@@ -86,30 +71,18 @@ variable "log_analytics_workspace_id" {
   default     = null
 }
 
-variable "enable_private_endpoint" {
-  description = "Create the private endpoint, privatelink DNS zone and VNet link. An explicit bool rather than a null check on the subnet id, because count cannot depend on a value unknown until apply."
-  type        = bool
-  default     = false
-}
-
 variable "private_endpoint_subnet_id" {
-  description = "Subnet for the server's private endpoint (must not be delegated). Required when enable_private_endpoint is true."
+  description = "Subnet for the server's private endpoint (must not be delegated)."
   type        = string
-  default     = null
 }
 
 variable "vnet_id" {
-  description = "VNet the privatelink DNS zone is linked to, so the server FQDN resolves to the private endpoint from inside it. Required when enable_private_endpoint is true."
+  description = "VNet the privatelink DNS zone is linked to, so the server FQDN resolves to the private endpoint from inside it."
   type        = string
-  default     = null
 }
 
 variable "enable_logical_backups" {
-  description = <<-EOT
-    Create the logical-backup storage account, containers, immutability and lifecycle
-    policies for this environment. The Container App Job that writes dumps is added
-    separately (slice 2). Off everywhere until an environment is explicitly opted in.
-  EOT
+  description = "Create the logical-backup storage account, containers, policies and the backup job."
   type        = bool
   default     = false
 }
@@ -139,26 +112,17 @@ variable "backup_databases" {
 }
 
 variable "backup_cron_expression" {
-  description = "Cron for the backup job, UTC. Default Sunday 01:30, clear of the Sunday 00:00 maintenance window on dev."
+  description = "Cron for the backup job, UTC."
   type        = string
   default     = "30 1 * * 0"
 }
 
-variable "backup_encryption_key" {
-  description = "Passphrase for openssl encryption of the dumps, from ismd-kv-<env>/pg-backup-encryption-key via terraw. Key Vault is the only copy."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "backup_postgres_password_kv_secret_id" {
-  description = "Key Vault secret id of the admin password for the backup job (empty = inline postgres_admin_password, which lands in state). Set only after the backup_kv identity's vault grant exists."
+  description = "Key Vault secret id of the admin password for the backup job."
   type        = string
-  default     = ""
 }
 
 variable "backup_encryption_key_kv_secret_id" {
-  description = "Key Vault secret id of the dump encryption passphrase (empty = inline backup_encryption_key, which lands in state). Set only after the backup_kv identity's vault grant exists."
+  description = "Key Vault secret id of the dump encryption passphrase. Key Vault is the only copy."
   type        = string
-  default     = ""
 }

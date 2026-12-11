@@ -15,7 +15,6 @@ verify_email           = false
 smtp_enabled = false
 
 # --- CAAIS (PRODUCTION gateway) ---
-enable_caais            = true
 caais_client_id         = "ISMD"
 caais_authorization_url = "https://rest-openidconnectapi.caais.gov.cz/oauth2/authorize"
 caais_token_url         = "https://cert-openidconnectapi.caais.gov.cz/oauth2/token"
@@ -65,3 +64,8 @@ account_console_enabled     = false
 
 disable_realm_admin_console     = true
 realm_admin_console_client_uuid = "57a00b27-3d32-4943-b9a5-c9edfafb1fd4"
+
+realm_display_name      = "Informační systém pro modelování dat"
+realm_display_name_html = "Informační systém pro modelování dat"
+login_theme             = "ismd"
+supported_locales       = ["cs"]

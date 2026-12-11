@@ -1,20 +1,8 @@
-# Note: All variables are now defined in variables.tf
-# This includes:
-# - environment
-# - resource_group_name
-# - location
-
-# Create or reference the shared resource group
 resource "azurerm_resource_group" "shared" {
   name     = var.resource_group_name
   location = var.location
 
   lifecycle {
-    # Prevent accidental deletion of the shared resource group
-    # Deleting this would:
-    # - Delete shared networking resources (VNet, subnets)
-    # - Break connectivity for ALL environments
-    # - Require complete network infrastructure rebuild
     prevent_destroy = true
   }
 
@@ -24,7 +12,6 @@ resource "azurerm_resource_group" "shared" {
   }
 }
 
-# Create a virtual network for the environment
 resource "azurerm_virtual_network" "main" {
   name                = "ismd-vnet-${var.environment}"
   address_space       = [var.vnet_address_space, var.vnet_address_space_ipv6]
@@ -37,8 +24,6 @@ resource "azurerm_virtual_network" "main" {
   }
 }
 
-# Create validator subnet with delegation for Container Apps
-# Note: Container Apps require at least /23 subnet size (512 IPs)
 resource "azurerm_subnet" "validator" {
   name                 = "ismd-validator-subnet-${var.environment}"
   resource_group_name  = azurerm_resource_group.shared.name
@@ -54,8 +39,6 @@ resource "azurerm_subnet" "validator" {
   }
 }
 
-# Create tool subnet for shared Container App Environment
-# Note: Container Apps require at least /23 subnet size (512 IPs)
 resource "azurerm_subnet" "shared_apps" {
   name                 = "ismd-shared-apps-subnet-${var.environment}"
   resource_group_name  = azurerm_resource_group.shared.name
@@ -71,11 +54,7 @@ resource "azurerm_subnet" "shared_apps" {
   }
 }
 
-# Subnet for private endpoints (Postgres today).
-# Deliberately NOT delegated: a private endpoint cannot sit in a subnet delegated to
-# Microsoft.App/environments, so it cannot share the Container Apps subnets above.
-# Count-gated on the prefix: an environment that does not set one (prod, for now)
-# gets no subnet.
+# Not delegated: a private endpoint cannot sit in a subnet delegated to Microsoft.App/environments.
 resource "azurerm_subnet" "private_endpoints" {
   count                = var.private_endpoint_subnet_address_prefix != "" ? 1 : 0
   name                 = "ismd-private-endpoints-subnet-${var.environment}"
@@ -84,7 +63,6 @@ resource "azurerm_subnet" "private_endpoints" {
   address_prefixes     = [var.private_endpoint_subnet_address_prefix]
 }
 
-# Log Analytics Workspace for shared Container App Environment
 resource "azurerm_log_analytics_workspace" "shared" {
   name                = "ismd-shared-logs-${var.environment}"
   location            = azurerm_resource_group.shared.location
@@ -92,11 +70,8 @@ resource "azurerm_log_analytics_workspace" "shared" {
 
   daily_quota_gb = var.log_analytics_daily_cap_gb
 
-  # Container Apps log shipping uses the workspace's shared key for ingestion auth.
-  # Newer azurerm provider versions default to disabling local auth (key auth) in favor
-  # of AAD, which silently breaks Container App log ingestion. Must be explicitly enabled.
-  # Setting must be present at workspace creation — toggling after the fact does not
-  # repair an already-broken ingestion state.
+  # Container Apps ship logs with the workspace shared key; without local auth ingestion silently breaks,
+  # and enabling it later does not repair a workspace created without it.
   local_authentication_enabled = true
 
   lifecycle {
@@ -109,8 +84,6 @@ resource "azurerm_log_analytics_workspace" "shared" {
   }
 }
 
-# Shared Application Insights — one per env, all apps differentiate via cloud_RoleName
-# (auto-set by the SDK from container name). Workspace-based, ingests into the LA workspace above.
 resource "azurerm_application_insights" "shared" {
   name                = "ismd-app-insights-${var.environment}"
   location            = azurerm_resource_group.shared.location
@@ -132,7 +105,6 @@ resource "azurerm_application_insights" "shared" {
   }
 }
 
-# Shared Container App Environment for all apps in this environment
 resource "azurerm_container_app_environment" "shared" {
   name                               = "ismd-shared-environment-${var.environment}"
   location                           = azurerm_resource_group.shared.location
@@ -158,10 +130,8 @@ resource "azurerm_container_app_environment" "shared" {
     }
   }
 
-  # Consumption is always declared: azurerm sends only the declared profiles on
-  # update, and removing every workload_profile block forces a recreate, which
-  # prevent_destroy blocks. Move all apps off "default" before turning it off —
-  # Azure rejects removing a profile that apps still run on.
+  # Always declared: removing every workload_profile block forces a recreate, which prevent_destroy blocks.
+  # Azure rejects removing the "default" profile while apps still run on it.
   workload_profile {
     name                  = "Consumption"
     workload_profile_type = "Consumption"
@@ -172,5 +142,3 @@ resource "azurerm_container_app_environment" "shared" {
     ManagedBy   = "Terraform"
   }
 }
-
-# Outputs are defined in outputs.tf
