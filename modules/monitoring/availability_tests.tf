@@ -1,18 +1,5 @@
-# Availability alerts.
-#
-# IMPORTANT: We do NOT use App Insights Standard Web Tests. They depend on a
-# Microsoft-managed WinHTTP client that fails with "The function requested is
-# not supported" against our AppGW (HTTP/2 ALPN incompatibility).
-#
-# Instead, a custom uptime probe Logic App (see uptime_probe.tf) posts
-# `Microsoft.ApplicationInsights.Availability` events to AI's /v2/track
-# endpoint. Those events land in the same `availabilityResults` table that
-# Standard Tests use, so:
-#   - the AI portal's Availability blade renders them natively
-#   - the `availabilityResults/availabilityPercentage` metric is computed
-#   - the metric alerts below fire on failures
-# Same alerting pipeline, different probe origin.
-
+# App Insights Standard Web Tests fail against the AppGW (WinHTTP client, HTTP/2 ALPN incompatibility);
+# the uptime probe Logic App posts availability events instead.
 resource "azurerm_monitor_metric_alert" "availability" {
   for_each = var.availability_tests
 

@@ -1,10 +1,8 @@
-# Resource Group Output
 output "resource_group_name" {
   description = "The name of the shared resource group"
   value       = azurerm_resource_group.shared.name
 }
 
-# Virtual Network Outputs
 output "virtual_network_id" {
   description = "The ID of the virtual network"
   value       = azurerm_virtual_network.main.id
@@ -50,7 +48,6 @@ output "shared_log_analytics_workspace_id" {
   value       = azurerm_log_analytics_workspace.shared.id
 }
 
-# Application Insights outputs
 output "app_insights_id" {
   description = "The ID of the shared Application Insights resource"
   value       = azurerm_application_insights.shared.id
@@ -62,7 +59,7 @@ output "app_insights_name" {
 }
 
 output "app_insights_connection_string" {
-  description = "The connection string for the shared Application Insights resource. Inject into apps as APPLICATIONINSIGHTS_CONNECTION_STRING."
+  description = "The connection string for the shared Application Insights resource."
   value       = azurerm_application_insights.shared.connection_string
   sensitive   = true
 }

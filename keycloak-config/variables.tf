@@ -1,13 +1,8 @@
-# --- Keycloak admin connection ---
-
 variable "keycloak_url" {
   description = "Base URL of the running Keycloak, e.g. https://oha03.dia.gov.cz"
   type        = string
 }
 
-# Reuses the same variable names the main state already sets in .env.<env>
-# (TF_VAR_tool_keycloak_admin_user / TF_VAR_tool_keycloak_admin_password) — same
-# Keycloak, same master admin — so no duplicate secret under a new name.
 variable "tool_keycloak_admin_user" {
   description = "Master-realm admin user (KEYCLOAK_ADMIN on the container)."
   type        = string
@@ -20,8 +15,6 @@ variable "tool_keycloak_admin_password" {
   sensitive   = true
 }
 
-# --- App / client ---
-
 variable "app_base_url" {
   description = "Public app base URL incl. basePath, e.g. https://oha03.dia.gov.cz/popisujeme"
   type        = string
@@ -32,18 +25,31 @@ variable "app_origin" {
   type        = string
 }
 
+variable "realm_display_name" {
+  description = "Realm display name."
+  type        = string
+}
+
+variable "realm_display_name_html" {
+  description = "Realm display name as HTML, rendered in the login page header."
+  type        = string
+}
+
+variable "login_theme" {
+  description = "Login theme. Must exist in the running Keycloak image."
+  type        = string
+}
+
+variable "supported_locales" {
+  description = "Realm locales; the first is the default."
+  type        = list(string)
+}
+
 variable "local_dev_origins" {
-  description = <<-EOT
-    Extra origins to allow on the ismd-app client for the local-frontend →
-    deployed-backend dev loop, e.g. ["http://localhost:3000"]. Each becomes a
-    valid redirect URI (<origin>/*), a web origin, and a post-logout URI.
-    DEV ONLY — leave [] on TEST/PROD so localhost is never trusted there.
-  EOT
+  description = "Extra origins allowed on the ismd-app client, e.g. [\"http://localhost:3000\"]. Each becomes a redirect URI (<origin>/*), a web origin, and a post-logout URI. Keep empty wherever localhost must not be trusted."
   type        = list(string)
   default     = []
 }
-
-# --- Registration / email flags (default off; flip deliberately) ---
 
 variable "registration_allowed" {
   type    = bool
@@ -60,11 +66,6 @@ variable "verify_email" {
   default = false
 }
 
-# --- Session lifetimes ---
-# Both default to the module's 10h; DEV overrides to 24h so a dev stays logged in
-# across a full day of testing. Access tokens stay short and refresh underneath —
-# these are the SSO session bounds, not token lifetimes.
-
 variable "sso_session_idle_timeout" {
   description = "SSO session idle timeout (Go duration). How long with no activity before the session dies."
   type        = string
@@ -75,14 +76,6 @@ variable "sso_session_max_lifespan" {
   description = "SSO session max lifespan (Go duration). Hard ceiling regardless of activity."
   type        = string
   default     = "10h"
-}
-
-# --- CAAIS brokered login ---
-
-variable "enable_caais" {
-  description = "Render the CAAIS identity provider in the realm. Keep false until client_id is issued and the container mTLS keystore is live."
-  type        = bool
-  default     = false
 }
 
 variable "caais_client_id" {
@@ -127,10 +120,8 @@ variable "caais_logout_url" {
   default     = ""
 }
 
-# --- NIA (direct Národní bod registration) ---
-
 variable "enable_nia" {
-  description = "Render the NIA identity provider in the realm. Keep false until the 'Unikátní URL' is registered on identita.gov.cz and usable as client_id."
+  description = "Render the NIA identity provider in the realm. Requires nia_client_id (the registered 'Unikátní URL')."
   type        = bool
   default     = false
 }
@@ -191,7 +182,7 @@ variable "nia_logout_url" {
 }
 
 variable "nia_default_scopes" {
-  description = "Scopes requested from NIA. 'profile' is NOT supported; append a LoA scope once DIA settles the level."
+  description = "Scopes requested from NIA. 'profile' is not supported by NIA."
   type        = string
   default     = "openid"
 }
@@ -239,7 +230,7 @@ variable "realm_admin_console_client_uuid" {
 }
 
 variable "nia_provider_id" {
-  description = "Identity-provider type for NIA: \"nia-oidc\" (custom broker in the ismd-tool-keycloak image) or the stock \"oidc\". Switch only once that image runs here."
+  description = "Identity-provider type for NIA: \"nia-oidc\" (custom broker in the ismd-tool-keycloak image) or the stock \"oidc\"."
   type        = string
   default     = "oidc"
 }
@@ -249,8 +240,6 @@ variable "nia_requested_claims" {
   type        = list(string)
   default     = []
 }
-
-# --- SMTP (ACS) — supply once Layer A creds exist ---
 
 variable "smtp_enabled" {
   type    = bool

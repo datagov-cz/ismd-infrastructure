@@ -1,8 +1,12 @@
 module "ismd_realm" {
   source = "../modules/keycloak_realm"
 
-  realm_name         = "ismd"
-  realm_display_name = "ismd"
+  realm_name              = "ismd"
+  realm_display_name      = var.realm_display_name
+  realm_display_name_html = var.realm_display_name_html
+
+  login_theme       = var.login_theme
+  supported_locales = var.supported_locales
 
   login_with_email_allowed = true
   registration_allowed     = var.registration_allowed
@@ -14,7 +18,6 @@ module "ismd_realm" {
   ismd_app_web_origins               = [var.app_origin]
   ismd_app_post_logout_redirect_uris = ["${var.app_base_url}/*"]
 
-  # DEV-only local dev-loop origins (empty on TEST/PROD via tfvars).
   additional_redirect_uris             = [for o in var.local_dev_origins : "${o}/*"]
   additional_web_origins               = var.local_dev_origins
   additional_post_logout_redirect_uris = [for o in var.local_dev_origins : "${o}/*"]
@@ -27,10 +30,6 @@ module "ismd_realm" {
   smtp_username = var.smtp_username
   smtp_password = var.smtp_password
 
-  # CAAIS brokered login. URLs are pre-filled per env in tfvars; enable_caais
-  # stays false until the client_id is issued and the container-side mTLS
-  # keystore is live.
-  enable_caais            = var.enable_caais
   caais_client_id         = var.caais_client_id
   caais_authorization_url = var.caais_authorization_url
   caais_token_url         = var.caais_token_url
@@ -39,10 +38,6 @@ module "ismd_realm" {
   caais_issuer            = var.caais_issuer
   caais_logout_url        = var.caais_logout_url
 
-  # NIA brokered login — direct registration with the národní bod, parallel to
-  # CAAIS. Endpoints are pre-filled per env in tfvars; enable_nia stays false
-  # until the "Unikátní URL" is registered on identita.gov.cz and returned as
-  # the client_id.
   enable_nia                  = var.enable_nia
   nia_client_id               = var.nia_client_id
   nia_client_secret           = var.nia_client_secret
@@ -64,13 +59,31 @@ module "ismd_realm" {
   disable_realm_admin_console = var.disable_realm_admin_console
 }
 
-# security-admin-console is created by Keycloak with the realm, so Terraform adopts it
-# rather than creating it. The id is the client's UUID, looked up per environment
-# (GET /admin/realms/ismd/clients?clientId=security-admin-console) and set in tfvars.
+# security-admin-console is created by Keycloak with the realm, so Terraform imports it; the UUID differs per environment.
 import {
   for_each = var.disable_realm_admin_console ? toset([var.realm_admin_console_client_uuid]) : toset([])
   to       = module.ismd_realm.keycloak_openid_client.security_admin_console[0]
   id       = "ismd/${each.value}"
+}
+
+moved {
+  from = module.ismd_realm.keycloak_oidc_identity_provider.caais[0]
+  to   = module.ismd_realm.keycloak_oidc_identity_provider.caais
+}
+
+moved {
+  from = module.ismd_realm.keycloak_attribute_importer_identity_provider_mapper.caais_first_name[0]
+  to   = module.ismd_realm.keycloak_attribute_importer_identity_provider_mapper.caais_first_name
+}
+
+moved {
+  from = module.ismd_realm.keycloak_attribute_importer_identity_provider_mapper.caais_last_name[0]
+  to   = module.ismd_realm.keycloak_attribute_importer_identity_provider_mapper.caais_last_name
+}
+
+moved {
+  from = module.ismd_realm.keycloak_user_template_importer_identity_provider_mapper.caais_username[0]
+  to   = module.ismd_realm.keycloak_user_template_importer_identity_provider_mapper.caais_username
 }
 
 output "ismd_realm_id" {
