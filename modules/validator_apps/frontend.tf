@@ -1,7 +1,3 @@
-# Frontend Container App for Validator
-
-# Dedicated identity for pulling this app's secrets from the per-env Key Vault.
-# The validator frontend had no identity before Class A.
 resource "azurerm_user_assigned_identity" "frontend_kv" {
   name                = "${var.frontend_app_name}-kv-${var.environment}"
   resource_group_name = var.resource_group_name
@@ -21,9 +17,6 @@ resource "azurerm_container_app" "frontend" {
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
 
-  # Set workload profile name based on environment
-  # For Consumption profile, set to null
-  # For Dedicated profile, use the provided workload profile name
   workload_profile_name = var.workload_profile_name
 
   identity {
@@ -38,28 +31,16 @@ resource "azurerm_container_app" "frontend" {
       image  = "${var.frontend_image}:${var.frontend_image_tag}"
       cpu    = 0.5
       memory = "1Gi"
-      # BFF (use_bff=true): server-side BE_URL, Next.js proxies /validujeme/api/* → internal backend.
-      # Legacy (use_bff=false): NEXT_PUBLIC_BE_URL baked at build time, browser hits backend directly via AppGW.
-      dynamic "env" {
-        for_each = var.use_bff ? [1] : []
-        content {
-          name  = "BE_URL"
-          value = "http://${azurerm_container_app.backend.name}/validujeme"
-        }
-      }
-      dynamic "env" {
-        for_each = var.use_bff ? [] : [1]
-        content {
-          name  = "NEXT_PUBLIC_BE_URL"
-          value = var.public_be_url
-        }
+      env {
+        name  = "BE_URL"
+        value = "http://${azurerm_container_app.backend.name}/validujeme"
       }
       env {
         name  = "SITE_STATUS"
         value = var.site_status
       }
       dynamic "env" {
-        for_each = var.site_preview_secret != "" || var.frontend_site_preview_secret_kv_secret_id != "" ? [1] : []
+        for_each = var.frontend_site_preview_secret_kv_secret_id != "" ? [1] : []
         content {
           name        = "SITE_PREVIEW_SECRET"
           secret_name = "site-preview-secret"
@@ -69,10 +50,7 @@ resource "azurerm_container_app" "frontend" {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
         secret_name = "app-insights-connection-string"
       }
-      # Server-side App Insights activation for the Next.js server. OTEL_SERVICE_NAME
-      # is both the per-env activation signal (instrumentation.node.ts is inert until
-      # it's set) and the cloud role name. Gated so it's a config toggle with no
-      # rebuild — see enable_frontend_app_insights for the dep-must-ship-first guard.
+      # instrumentation.node.ts is inert until OTEL_SERVICE_NAME is set.
       dynamic "env" {
         for_each = var.enable_frontend_app_insights ? [1] : []
         content {
@@ -110,15 +88,6 @@ resource "azurerm_container_app" "frontend" {
     }
   }
 
-  # site-preview: inline only when a preview secret is set AND not yet in KV;
-  # KV reference when its secret id is supplied; absent otherwise.
-  dynamic "secret" {
-    for_each = var.site_preview_secret != "" && var.frontend_site_preview_secret_kv_secret_id == "" ? [1] : []
-    content {
-      name  = "site-preview-secret"
-      value = var.site_preview_secret
-    }
-  }
   dynamic "secret" {
     for_each = var.frontend_site_preview_secret_kv_secret_id != "" ? [1] : []
     content {
@@ -128,21 +97,10 @@ resource "azurerm_container_app" "frontend" {
     }
   }
 
-  # app-insights: two-phase KV migration (Class A).
-  dynamic "secret" {
-    for_each = var.frontend_app_insights_kv_secret_id == "" ? [1] : []
-    content {
-      name  = "app-insights-connection-string"
-      value = var.app_insights_connection_string
-    }
-  }
-  dynamic "secret" {
-    for_each = var.frontend_app_insights_kv_secret_id != "" ? [1] : []
-    content {
-      name                = "app-insights-connection-string"
-      key_vault_secret_id = var.frontend_app_insights_kv_secret_id
-      identity            = azurerm_user_assigned_identity.frontend_kv.id
-    }
+  secret {
+    name                = "app-insights-connection-string"
+    key_vault_secret_id = var.frontend_app_insights_kv_secret_id
+    identity            = azurerm_user_assigned_identity.frontend_kv.id
   }
 
   ingress {
@@ -156,7 +114,6 @@ resource "azurerm_container_app" "frontend" {
 
     allow_insecure_connections = true
 
-    # Restrict ingress to Application Gateway public IP (only when known)
     dynamic "ip_security_restriction" {
       for_each = var.app_gateway_public_ip != "" ? [var.app_gateway_public_ip] : []
       content {

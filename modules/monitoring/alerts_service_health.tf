@@ -1,18 +1,4 @@
-# Service Health alerts — advance notice of Azure platform maintenance.
-#
-# 2026-09-13 Azure patched both Postgres servers (Service Health TYGS-S5Z): CPU
-# at ~100% on dev, then a restart on each. The notice existed in Service Health
-# but nothing routed it anywhere, so the spike looked unexplained. The same had
-# happened before with other services.
-#
-# No services filter: covers every Azure service in the subscription (Postgres,
-# Container Apps, Key Vault, App Gateway, Log Analytics, ...). Subscription-scoped,
-# so one rule covers every env; gated on enable_service_health_alerts so it is
-# created in one env only.
-#
-# Not every platform update is announced here — Container Apps replica moves
-# usually are not. This catches what Azure does publish.
-
+# Subscription-scoped, so one rule covers every env; create it in one env only.
 resource "azurerm_monitor_activity_log_alert" "service_health" {
   count               = var.enable_service_health_alerts ? 1 : 0
   name                = "al-dia-service-health"

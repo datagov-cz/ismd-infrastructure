@@ -1,10 +1,3 @@
-# Application Gateway Main Resource
-# This file contains the Application Gateway resource with dynamic blocks
-# Configuration data is loaded from:
-# - appgw_base_config.tf (base/static configuration)
-# - appgw_validator_config.tf (validator app configuration)
-# - appgw_tool_config.tf (tool app configuration - FUTURE)
-
 resource "azurerm_application_gateway" "appgw" {
   name                = "ismd-app-gateway"
   resource_group_name = azurerm_resource_group.shared_global.name
@@ -15,12 +8,8 @@ resource "azurerm_application_gateway" "appgw" {
     prevent_destroy = true
   }
 
-  # The HTTPS-listener cert is pulled from ismd-kv-global via the AppGW's
-  # ismd-identity. That identity's read access is granted by the access policy
-  # below, which references only a plain-string secret id — so without this
-  # explicit edge Terraform could update the cert before the policy lands and
-  # Azure would reject the pull. Ordering the policy first makes the migration
-  # single-pass.
+  # The access policy references only a plain-string secret id, so without this edge the cert
+  # pull could be attempted before the identity has read access.
   depends_on = [azurerm_key_vault_access_policy.appgw]
 
   identity {
@@ -30,24 +19,14 @@ resource "azurerm_application_gateway" "appgw" {
     ]
   }
 
-  # WAF_v2 (required for WAF features — rate limiting, OWASP CRS). Bumped from
-  # Standard_v2; this is an in-place SKU update, not a replacement.
   sku {
     name = "WAF_v2"
     tier = "WAF_v2"
   }
 
-  # Gateway-wide WAF policy (rate limiting + OWASP CRS 3.2). Applies to all
-  # listeners/hostnames. See waf_policy.tf.
   firewall_policy_id = azurerm_web_application_firewall_policy.appgw.id
 
-  # Modern predefined SSL policy. Default (sslPolicy = null) inherits Azure's
-  # base policy which permits TLS renegotiation on TLS 1.2 connections — that
-  # tripped Azure's App Insights Standard Web Test agents with
-  # "The function requested is not supported" (Windows ERROR_NOT_SUPPORTED
-  # from Schannel when the server requests renegotiation). 20220101 is the
-  # current Microsoft-recommended baseline: TLS 1.2 + 1.3, no renegotiation,
-  # AEAD ciphers only.
+  # The default policy permits TLS 1.2 renegotiation, which App Insights Standard Web Test agents reject.
   ssl_policy {
     policy_type = "Predefined"
     policy_name = "AppGwSslPolicy20220101"
@@ -56,9 +35,6 @@ resource "azurerm_application_gateway" "appgw" {
   zones = ["1", "2", "3"]
 
   autoscale_configuration {
-    # Warm floor of 1 capacity unit so the gateway never serves from a cold
-    # zero — scale-out to higher capacity takes minutes, so a 0 floor risks
-    # latency/5xx on the first burst after idle. Scales up to max under load.
     min_capacity = 1
     max_capacity = 10
   }
@@ -68,9 +44,6 @@ resource "azurerm_application_gateway" "appgw" {
     subnet_id = azurerm_subnet.appgw.id
   }
 
-  # ========================================
-  # Frontend Ports
-  # ========================================
   dynamic "frontend_port" {
     for_each = local.appgw_frontend_ports
     content {
@@ -79,9 +52,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Frontend IP Configurations
-  # ========================================
   dynamic "frontend_ip_configuration" {
     for_each = local.appgw_frontend_ip_configurations
     content {
@@ -90,9 +60,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # SSL Certificates
-  # ========================================
   dynamic "ssl_certificate" {
     for_each = local.appgw_ssl_certificates
     content {
@@ -101,12 +68,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Backend Address Pools
-  # ========================================
-  # Dev on/off switch: while dev is off its four pools are emptied — the gateway
-  # stops sending traffic and probes, visitors get the 502 page. Pools, rules and
-  # probes all stay, so switching on only restores the addresses.
   dynamic "backend_address_pool" {
     for_each = concat(local.validator_backend_pools, local.tool_backend_pools)
     content {
@@ -115,9 +76,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Health Probes
-  # ========================================
   dynamic "probe" {
     for_each = concat(local.validator_probes, local.tool_probes)
     content {
@@ -135,9 +93,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Backend HTTP Settings
-  # ========================================
   dynamic "backend_http_settings" {
     for_each = concat(local.validator_backend_http_settings, local.tool_backend_http_settings)
     content {
@@ -153,9 +108,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # HTTP Listeners (default fallback listeners)
-  # ========================================
   dynamic "http_listener" {
     for_each = local.appgw_default_http_listeners
     content {
@@ -168,9 +120,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # HTTP Listeners (validator app - hostname-based)
-  # ========================================
   dynamic "http_listener" {
     for_each = local.validator_http_listeners_enabled
     content {
@@ -183,9 +132,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Redirect Configurations
-  # ========================================
   dynamic "redirect_configuration" {
     for_each = local.appgw_redirect_configurations
     content {
@@ -198,9 +144,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Rewrite Rule Sets (Keycloak headers)
-  # ========================================
   dynamic "rewrite_rule_set" {
     for_each = local.tool_keycloak_rewrite_rule_sets
     content {
@@ -249,9 +192,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # URL Path Maps
-  # ========================================
   dynamic "url_path_map" {
     for_each = local.validator_url_path_maps
     content {
@@ -274,9 +214,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Request Routing Rules (default)
-  # ========================================
   dynamic "request_routing_rule" {
     for_each = local.appgw_default_routing_rules
     content {
@@ -288,9 +225,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Request Routing Rules (validator app)
-  # ========================================
   dynamic "request_routing_rule" {
     for_each = local.validator_request_routing_rules_enabled
     content {
@@ -302,9 +236,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Custom Error Pages
-  # ========================================
   custom_error_configuration {
     status_code           = "HttpStatus502"
     custom_error_page_url = "${azurerm_storage_account.error_pages.primary_web_endpoint}502.html"
