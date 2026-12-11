@@ -1,6 +1,3 @@
-# Test Environment — resource groups
-
-# Validator resource group
 resource "azurerm_resource_group" "validator" {
   name     = var.validator_resource_group_name
   location = var.location
@@ -12,7 +9,6 @@ resource "azurerm_resource_group" "validator" {
   }
 }
 
-# Tool resource group
 resource "azurerm_resource_group" "tool" {
   count    = var.deploy_tool_apps ? 1 : 0
   name     = var.tool_resource_group_name
@@ -22,5 +18,17 @@ resource "azurerm_resource_group" "tool" {
     Environment = var.environment
     ManagedBy   = "Terraform"
     Application = "Tool"
+  }
+}
+
+resource "azurerm_resource_group" "ai" {
+  count    = var.deploy_ai_apps ? 1 : 0
+  name     = var.ai_resource_group_name
+  location = var.location
+
+  tags = {
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+    Application = "AI"
   }
 }

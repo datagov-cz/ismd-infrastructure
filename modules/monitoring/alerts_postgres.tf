@@ -1,14 +1,3 @@
-# PostgreSQL Flexible Server alerts.
-#
-# Different metric namespace from Container Apps:
-#   Microsoft.DBforPostgreSQL/flexibleServers
-#
-# The DB is a single point of failure for the tool app — outage = tool down.
-# is_db_alive is paging-tier; CPU/memory/storage saturation are quiet warnings.
-
-# --- DB unreachable / replica health ---------------------------------------
-# is_db_alive emits 1 when the engine is responsive, 0 when not. Sustained 0
-# for 5m means the tool app is broken.
 resource "azurerm_monitor_metric_alert" "postgres_db_alive" {
   for_each = var.postgres_servers
 
@@ -36,7 +25,6 @@ resource "azurerm_monitor_metric_alert" "postgres_db_alive" {
   tags = local.common_tags
 }
 
-# --- CPU sustained high -----------------------------------------------------
 resource "azurerm_monitor_metric_alert" "postgres_cpu_high" {
   for_each = var.postgres_servers
 
@@ -64,7 +52,6 @@ resource "azurerm_monitor_metric_alert" "postgres_cpu_high" {
   tags = local.common_tags
 }
 
-# --- Memory sustained high --------------------------------------------------
 resource "azurerm_monitor_metric_alert" "postgres_memory_high" {
   for_each = var.postgres_servers
 
@@ -92,9 +79,6 @@ resource "azurerm_monitor_metric_alert" "postgres_memory_high" {
   tags = local.common_tags
 }
 
-# --- Storage near full ------------------------------------------------------
-# storage_percent > 85% gives lead time to scale up the disk before writes start
-# failing at 100%. Sustained 30m to avoid alerting on temporary write bursts.
 resource "azurerm_monitor_metric_alert" "postgres_storage_high" {
   for_each = var.postgres_servers
 
@@ -122,9 +106,6 @@ resource "azurerm_monitor_metric_alert" "postgres_storage_high" {
   tags = local.common_tags
 }
 
-# --- Connection failures ----------------------------------------------------
-# Multiple connection_failed events in 5m = auth misconfiguration, app
-# misconfiguration, or network issue.
 resource "azurerm_monitor_metric_alert" "postgres_connection_failures" {
   for_each = var.postgres_servers
 

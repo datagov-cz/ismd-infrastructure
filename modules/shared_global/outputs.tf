@@ -43,8 +43,6 @@ output "waf_policy_id" {
   value       = azurerm_web_application_firewall_policy.appgw.id
 }
 
-# --- ACS Email outputs ---
-
 output "acs_name" {
   description = "ACS resource name — first segment of the SMTP username."
   value       = var.deploy_acs ? azurerm_communication_service.dia[0].name : null

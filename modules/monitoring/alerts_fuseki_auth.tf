@@ -1,18 +1,5 @@
-# Fuseki basic-auth failure detection
-#
-# Why: once Fuseki enforces a login, a credential mismatch (wrong or missing password on the
-# backend, a rotation that reached only one app) makes every Fuseki call fail while both apps
-# stay up and healthy. Probes hit the anonymous /$/ping, so nothing else notices.
-#
-# Signal: the backend's own log line. Fuseki does not log Shiro's 401s at all (tested
-# 2026-11-03), so the line from FusekiSparqlExecutor.mapHttpFailure in
-# ismd-tool-backend is the only trace: "Fuseki HTTP error (status 401) during <op>". The
-# backend answers Fuseki's normal 401 challenge silently, so this line means the credential
-# itself was rejected. Any occurrence is alert-worthy. If the backend changes that wording,
-# this alert goes blind; the backend PR (#245) says so.
-#
-# Gated per env so it can land before Fuseki enforces anything there.
-
+# Fuseki does not log its 401s; the query matches the backend's "Fuseki HTTP error (status 401)" log line
+# (FusekiSparqlExecutor.mapHttpFailure). If the backend changes that wording, this alert goes blind.
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "fuseki_auth_failure" {
   count = var.enable_fuseki_auth_alert ? 1 : 0
 
