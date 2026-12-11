@@ -10,10 +10,7 @@ locals {
   # The image ignores the PORT env var; ingress and probes must target the port Tomcat binds.
   backend_port = var.backend_port
 
-  # Validation settings passed to Spring as SPRING_APPLICATION_JSON, which overrides the
-  # application*.properties baked into the image, so rules are switched without a rebuild.
-  # Keys use the bracket form because rule names contain dashes and Czech characters,
-  # which plain env var names cannot express.
+  # Bracket keys: rule names contain dashes and Czech characters, which env var names can't express.
   validation_settings_json = jsonencode(merge(
     { "validation.rules.enable-ontology-violation-download" = var.enable_ontology_violation_download },
     { for rule, enabled in var.validation_rules : "validation.rules.enabled[${rule}]" => enabled }

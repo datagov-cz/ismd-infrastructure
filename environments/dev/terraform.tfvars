@@ -128,9 +128,6 @@ tool_caais_keystore_password_kv_secret_id = "https://ismd-kv-dev.vault.azure.net
 pg_backup_postgres_password_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/secrets/postgres-password"
 pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-dev.vault.azure.net/secrets/pg-backup-encryption-key"
 
-# Validation rules of the validator backend (overrides the image's application*.properties).
-# Key = rule file name without .ttl. Rules not listed keep the image default (enabled unless
-# the image's properties say otherwise). Applied on the next `terraform apply` (new revision).
 validator_enable_ontology_violation_download = false
 validator_validation_rules = {
   "local-alternativní-název-stejný"            = true
