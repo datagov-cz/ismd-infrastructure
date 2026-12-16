@@ -159,3 +159,14 @@ variable "enable_ontology_violation_download" {
   type        = bool
   default     = false
 }
+
+variable "url_allowed_sources" {
+  description = "Addresses the validator may download files from (convert-from-link), without https://: host/path for that exact path, or host for the whole site. Empty turns convert-from-link off."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for source in var.url_allowed_sources : can(regex("^[^\\s/:*,@?#]+(/[^\\s:*,@?#]+)?$", source))])
+    error_message = "url_allowed_sources entries must look like data.gov.cz or data.gov.cz/sparql (no https://, port, query or wildcard)."
+  }
+}

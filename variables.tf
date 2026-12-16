@@ -567,6 +567,12 @@ variable "validator_enable_ontology_violation_download" {
   default     = false
 }
 
+variable "validator_url_allowed_sources" {
+  description = "Addresses the validator may download files from (convert-from-link), without https://: host/path for that exact path, or host for the whole site. Empty turns convert-from-link off."
+  type        = list(string)
+  default     = []
+}
+
 variable "tool_site_status" {
   description = "Frontend gating mode for the Tool app: live, coming_soon or maintenance."
   type        = string

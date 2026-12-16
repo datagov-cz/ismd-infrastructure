@@ -643,3 +643,9 @@ variable "validator_enable_ontology_violation_download" {
   type        = bool
   default     = false
 }
+
+variable "validator_url_allowed_sources" {
+  description = "Addresses the validator may download files from (convert-from-link), without https://: host/path for that exact path, or host for the whole site. Empty turns convert-from-link off."
+  type        = list(string)
+  default     = []
+}
