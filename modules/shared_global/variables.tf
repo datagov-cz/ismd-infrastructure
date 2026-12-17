@@ -68,6 +68,28 @@ variable "waf_mode" {
   }
 }
 
+variable "keycloak_admin_ips" {
+  description = "Public IPv4 addresses allowed to reach the Keycloak admin console, admin API and master realm. No default: a missing value must stop the plan."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.keycloak_admin_ips) > 0 && alltrue([for ip in var.keycloak_admin_ips : can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}$", ip))])
+    error_message = "keycloak_admin_ips needs at least one plain IPv4 address (no ranges)."
+  }
+}
+
+variable "keycloak_admin_log_only_hostnames" {
+  description = "Hostnames where requests to the non-public Keycloak paths from other addresses are only logged. Every other Host, including unknown ones, is blocked."
+  type        = list(string)
+  default     = []
+}
+
+variable "trusted_proxy_ips" {
+  description = "DIA's nginx proxies in front of the gateway. Only their X-Forwarded-For is trusted."
+  type        = list(string)
+  default     = ["20.223.24.77", "20.191.50.182"]
+}
+
 variable "waf_rate_limit_threshold" {
   description = "Max requests per client IP within waf_rate_limit_duration before the rate-limit rule blocks (HTTP 429)."
   type        = number

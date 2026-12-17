@@ -105,3 +105,8 @@ variable "dev_enabled" {
   description = "Dev on/off switch: false empties the four dev backend pools on the shared App Gateway."
   type        = bool
 }
+
+variable "keycloak_admin_ips" {
+  description = "Public IPv4 addresses allowed to reach the Keycloak admin side. Set via TF_VAR_keycloak_admin_ips; never commit the addresses."
+  type        = list(string)
+}
