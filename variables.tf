@@ -567,6 +567,12 @@ variable "validator_enable_ontology_violation_download" {
   default     = false
 }
 
+variable "validator_spring_profile" {
+  description = "Spring profile of the validator backend. production needs an image that ships application-production.properties."
+  type        = string
+  default     = "localhost"
+}
+
 variable "tool_site_status" {
   description = "Frontend gating mode for the Tool app: live, coming_soon or maintenance."
   type        = string

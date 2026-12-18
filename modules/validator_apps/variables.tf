@@ -159,3 +159,9 @@ variable "enable_ontology_violation_download" {
   type        = bool
   default     = false
 }
+
+variable "spring_profile" {
+  description = "Spring profile of the backend. Profiles other than localhost get SERVER_PORT pinned to backend_port."
+  type        = string
+  default     = "localhost"
+}
