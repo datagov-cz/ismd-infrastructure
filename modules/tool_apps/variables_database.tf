@@ -93,3 +93,33 @@ variable "fuseki_auth_enforced" {
   }
 }
 
+
+variable "enable_fuseki_backups" {
+  description = "Create the Fuseki quad-dump job and its own storage account. Needs fuseki_password_kv_secret_id."
+  type        = bool
+  default     = false
+}
+
+variable "fuseki_backup_cron_expression" {
+  description = "Cron for the Fuseki dump job, UTC."
+  type        = string
+  default     = "30 1 * * *"
+}
+
+variable "fuseki_backup_daily_retention_days" {
+  description = "Retention for daily/ dumps, in days. Sets BOTH the immutability period and the lifecycle delete age; they must stay equal."
+  type        = number
+  default     = 14
+}
+
+variable "fuseki_backup_monthly_retention_days" {
+  description = "Retention for monthly/ dumps, in days. Sets BOTH the immutability period and the lifecycle delete age; they must stay equal."
+  type        = number
+  default     = 90
+}
+
+variable "fuseki_backup_skip_if_unreachable" {
+  description = "Exit 0 without dumping when Fuseki's ping fails. For environments that switch off (dev); elsewhere an unreachable Fuseki fails the run."
+  type        = bool
+  default     = false
+}
