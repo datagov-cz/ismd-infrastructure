@@ -260,6 +260,8 @@ module "monitoring" {
   enable_fuseki_auth_alert = true
   enable_fuseki_lock_alert = true
 
+  enable_postgres_backup_alert = var.deploy_tool_apps
+
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   application_insights_id          = module.shared.app_insights_id
   app_insights_instrumentation_key = module.shared.app_insights_instrumentation_key
