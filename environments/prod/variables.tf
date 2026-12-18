@@ -633,6 +633,12 @@ variable "validator_enable_ontology_violation_download" {
   default     = false
 }
 
+variable "validator_url_allowed_sources" {
+  description = "Addresses the validator may download files from (convert-from-link), without https://: host/path for that exact path, or host for the whole site. Empty turns convert-from-link off."
+  type        = list(string)
+  default     = []
+}
+
 variable "validator_spring_profile" {
   description = "Spring profile of the validator backend. production needs an image that ships application-production.properties."
   type        = string

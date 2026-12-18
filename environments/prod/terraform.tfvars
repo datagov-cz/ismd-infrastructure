@@ -113,6 +113,7 @@ ai_postgres_password_kv_secret_id = "https://ismd-kv-prod.vault.azure.net/secret
 ai_app_insights_kv_secret_id      = "https://ismd-kv-prod.vault.azure.net/secrets/app-insights-connection-string"
 
 validator_enable_ontology_violation_download = false
+validator_url_allowed_sources                = ["xn--slovnk-7va.gov.cz/sparql"] # slovník.gov.cz
 validator_validation_rules = {
   "local-alternativní-název-stejný"            = true
   "local-charakteristika-hodnota-regex"        = false
