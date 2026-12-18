@@ -12,6 +12,8 @@ module "shared" {
   log_analytics_daily_cap_gb = 1
 
   dedicated_workload_profile = false
+
+  enable_egress_nsg = true
 }
 
 module "validator_apps" {
