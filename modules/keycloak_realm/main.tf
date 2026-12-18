@@ -82,7 +82,7 @@ resource "keycloak_openid_client" "ismd_app" {
 
   access_type                  = "PUBLIC"
   standard_flow_enabled        = true
-  direct_access_grants_enabled = true
+  direct_access_grants_enabled = false
   implicit_flow_enabled        = false
   service_accounts_enabled     = false
 
