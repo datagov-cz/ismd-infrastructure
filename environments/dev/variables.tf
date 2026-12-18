@@ -649,3 +649,9 @@ variable "validator_url_allowed_sources" {
   type        = list(string)
   default     = []
 }
+
+variable "validator_spring_profile" {
+  description = "Spring profile of the validator backend. production needs an image that ships application-production.properties."
+  type        = string
+  default     = "localhost"
+}

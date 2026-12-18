@@ -89,7 +89,7 @@ tool_postgres_password_kv_secret_id               = "https://ismd-kv-dev.vault.a
 tool_keycloak_client_secret_kv_secret_id          = "https://ismd-kv-dev.vault.azure.net/secrets/keycloak-client-secret"
 tool_esbirka_api_key_kv_secret_id                 = "https://ismd-kv-global.vault.azure.net/secrets/ismd-esbirka-api-key"
 tool_fuseki_password_kv_secret_id                 = "https://ismd-kv-dev.vault.azure.net/secrets/fuseki-password"
-tool_fuseki_auth_enforced                         = false
+tool_fuseki_auth_enforced                         = true
 tool_frontend_app_insights_kv_secret_id           = "https://ismd-kv-dev.vault.azure.net/secrets/app-insights-connection-string"
 tool_frontend_nextauth_secret_kv_secret_id        = "https://ismd-kv-dev.vault.azure.net/secrets/nextauth-secret"
 tool_frontend_keycloak_client_secret_kv_secret_id = "https://ismd-kv-dev.vault.azure.net/secrets/keycloak-client-secret"
@@ -130,6 +130,7 @@ pg_backup_encryption_key_kv_secret_id    = "https://ismd-kv-dev.vault.azure.net/
 
 validator_enable_ontology_violation_download = false
 validator_url_allowed_sources                = ["xn--slovnk-7va.gov.cz/sparql"] # slovník.gov.cz
+validator_spring_profile                     = "production"
 validator_validation_rules = {
   "local-alternativní-název-stejný"            = true
   "local-charakteristika-hodnota-regex"        = false

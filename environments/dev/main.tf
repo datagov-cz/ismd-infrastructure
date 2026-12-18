@@ -49,6 +49,7 @@ module "validator_apps" {
   validation_rules                   = var.validator_validation_rules
   enable_ontology_violation_download = var.validator_enable_ontology_violation_download
   url_allowed_sources                = var.validator_url_allowed_sources
+  spring_profile                     = var.validator_spring_profile
 
   enable_app_insights_agent = true
 

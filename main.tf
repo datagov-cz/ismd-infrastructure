@@ -152,6 +152,7 @@ module "dev" {
   validator_validation_rules                   = var.validator_validation_rules
   validator_enable_ontology_violation_download = var.validator_enable_ontology_violation_download
   validator_url_allowed_sources                = var.validator_url_allowed_sources
+  validator_spring_profile                     = var.validator_spring_profile
 
   validator_backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
   validator_frontend_app_insights_kv_secret_id        = var.validator_frontend_app_insights_kv_secret_id
@@ -282,6 +283,7 @@ module "test" {
   validator_validation_rules                   = var.validator_validation_rules
   validator_enable_ontology_violation_download = var.validator_enable_ontology_violation_download
   validator_url_allowed_sources                = var.validator_url_allowed_sources
+  validator_spring_profile                     = var.validator_spring_profile
 
   validator_backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
   validator_frontend_app_insights_kv_secret_id        = var.validator_frontend_app_insights_kv_secret_id
@@ -412,6 +414,7 @@ module "prod" {
   validator_validation_rules                   = var.validator_validation_rules
   validator_enable_ontology_violation_download = var.validator_enable_ontology_violation_download
   validator_url_allowed_sources                = var.validator_url_allowed_sources
+  validator_spring_profile                     = var.validator_spring_profile
 
   validator_backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
   validator_frontend_app_insights_kv_secret_id        = var.validator_frontend_app_insights_kv_secret_id

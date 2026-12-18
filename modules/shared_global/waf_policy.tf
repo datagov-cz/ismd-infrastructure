@@ -1,6 +1,23 @@
 # A RateLimitRule only blocks in Prevention mode, and mode is policy-wide, so it also
 # puts the managed rules into blocking.
 
+locals {
+  keycloak_path_regex        = "^/+popisujeme/+auth([/?;%]|$)"
+  keycloak_public_path_regex = "^/popisujeme/auth/(realms/ismd|resources)(/([^?.]|\\.[^?.])*\\.?)?(\\?|$)"
+
+  keycloak_log_only_host_regex = "^(${join("|", [for h in var.keycloak_admin_log_only_hostnames : replace(lower(h), ".", "\\.")])})(:[0-9]+)?$"
+  keycloak_admin_rules = concat(
+    [
+      { name = "BlockKeycloakNonPublicDirect", priority = 14, action = "Block", via_proxy = false },
+      { name = "BlockKeycloakNonPublicViaProxy", priority = 17, action = "Block", via_proxy = true },
+    ],
+    length(var.keycloak_admin_log_only_hostnames) > 0 ? [
+      { name = "LogKeycloakNonPublicDirect", priority = 11, action = "Log", via_proxy = false },
+      { name = "LogKeycloakNonPublicViaProxy", priority = 19, action = "Log", via_proxy = true },
+    ] : [],
+  )
+}
+
 resource "azurerm_web_application_firewall_policy" "appgw" {
   name                = "ismd-waf-policy"
   resource_group_name = azurerm_resource_group.shared_global.name
@@ -132,6 +149,72 @@ resource "azurerm_web_application_firewall_policy" "appgw" {
         "//popisujeme",
         "/errorpages/",
       ]
+    }
+  }
+
+  dynamic "custom_rules" {
+    for_each = local.keycloak_admin_rules
+    content {
+      name      = custom_rules.value.name
+      priority  = custom_rules.value.priority
+      rule_type = "MatchRule"
+      action    = custom_rules.value.action
+
+      match_conditions {
+        match_variables {
+          variable_name = "RequestUri"
+        }
+        operator           = "Regex"
+        negation_condition = false
+        transforms         = ["UrlDecode", "Lowercase"]
+        match_values       = [local.keycloak_path_regex]
+      }
+
+      match_conditions {
+        match_variables {
+          variable_name = "RequestUri"
+        }
+        operator           = "Regex"
+        negation_condition = true
+        transforms         = ["UrlDecode", "Lowercase"]
+        match_values       = [local.keycloak_public_path_regex]
+      }
+
+      dynamic "match_conditions" {
+        for_each = length(var.keycloak_admin_log_only_hostnames) > 0 ? [1] : []
+        content {
+          match_variables {
+            variable_name = "RequestHeaders"
+            selector      = "Host"
+          }
+          operator           = "Regex"
+          negation_condition = custom_rules.value.action == "Block"
+          transforms         = ["Lowercase"]
+          match_values       = [local.keycloak_log_only_host_regex]
+        }
+      }
+
+      match_conditions {
+        match_variables {
+          variable_name = "RemoteAddr"
+        }
+        operator           = "IPMatch"
+        negation_condition = !custom_rules.value.via_proxy
+        match_values       = custom_rules.value.via_proxy ? var.trusted_proxy_ips : concat(var.keycloak_admin_ips, var.trusted_proxy_ips)
+      }
+
+      dynamic "match_conditions" {
+        for_each = custom_rules.value.via_proxy ? [1] : []
+        content {
+          match_variables {
+            variable_name = "RequestHeaders"
+            selector      = "X-Forwarded-For"
+          }
+          operator           = "Regex"
+          negation_condition = true
+          match_values       = [for ip in var.keycloak_admin_ips : "(^|[, ])${replace(ip, ".", "\\.")}$"]
+        }
+      }
     }
   }
 

@@ -170,3 +170,9 @@ variable "url_allowed_sources" {
     error_message = "url_allowed_sources entries must look like data.gov.cz or data.gov.cz/sparql (no https://, port, query or wildcard)."
   }
 }
+
+variable "spring_profile" {
+  description = "Spring profile of the backend. Profiles other than localhost get SERVER_PORT pinned to backend_port."
+  type        = string
+  default     = "localhost"
+}
