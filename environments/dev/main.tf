@@ -166,6 +166,9 @@ module "tool_apps" {
   fuseki_password_kv_secret_id = var.tool_fuseki_password_kv_secret_id
   fuseki_auth_enforced         = var.tool_fuseki_auth_enforced
 
+  enable_fuseki_backups             = true
+  fuseki_backup_skip_if_unreachable = true
+
   postgres_server_id = module.postgres[0].server_id
   postgres_fqdn      = module.postgres[0].fqdn
 
@@ -286,6 +289,8 @@ module "monitoring" {
   enable_fuseki_auth_alert = true
 
   enable_fuseki_lock_alert = true
+
+  enable_fuseki_backup_alert = var.deploy_tool_apps
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   log_analytics_daily_cap_gb       = 1
