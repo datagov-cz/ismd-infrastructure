@@ -6,9 +6,9 @@ This repository contains Terraform configurations for managing Azure Container A
 
 > Read this before your first `terraform plan` — these are the things that have actually caught us out.
 
-- **Use `terraw.sh` / `terraw.ps1` instead of raw `terraform`.** It's a thin wrapper that picks up `.env.<env>` secrets and the right `-var-file` automatically. No sourcing needed — just execute:
+- **Use `terraw.sh` / `terraw.ps1` instead of raw `terraform`.** It's a thin wrapper that reads secrets and operator settings from Key Vault and picks the right `-var-file` automatically. No sourcing needed — just execute:
   ```bash
-  ./terraw.sh switch dev         # persist current env, load .env.dev, select workspace
+  ./terraw.sh switch dev         # persist current env, read Key Vault, select workspace
   ./terraw.sh plan -out=tfplan   # auto-injects -var-file=environments/dev/terraform.tfvars
   ./terraw.sh apply tfplan
   ./terraw.sh env                # show current env + tfvars resolution
@@ -31,7 +31,7 @@ This repository contains Terraform configurations for managing Azure Container A
 
   Symptom if you forget `terraw switch <env>` before `plan`: `terraform plan` fails with `expected "administrator_password" to not be an empty string` (or similar empty-var errors).
 
-- **Secrets are not kept on disk.** Any `TF_VAR_*` listed in `.terraw-vault-map` (names only, committed) is read from `ismd-kv-<env>` into the terraform process on every `switch`/`plan`/`apply` and dies with it — never written to a file, echoed, or passed as an argument. `.env.<env>` holds only non-secret ops config now.
+- **Secrets are not kept on disk.** Any `TF_VAR_*` listed in `.terraw-vault-map` (names only, committed) is read from `ismd-kv-<env>` into the terraform process on every `switch`/`plan`/`apply` and dies with it — never written to a file, echoed, or passed as an argument. Operator settings (alert recipients, Teams ids, allowed IPs, Key Vault operators) are read the same way; lists are stored as JSON, an empty one as `[]`. `.env.<env>` is optional and only for local overrides.
 
   A value already exported (or still present in `.env.<env>`) is left alone, so a one-off override works without touching the vault. If a mapped secret cannot be resolved — expired login, PIM activation lapsed, secret missing in that env's vault — `terraw` **refuses `apply`/`destroy`/`import`** and only warns on read-only commands. That guard exists because every sensitive root variable declares `default = ""`, so an unresolved secret would otherwise apply an empty value rather than fail.
 
@@ -349,16 +349,7 @@ All environments use dedicated D4 workload profiles with VNet integration for co
 
    Non-sensitive config (resource group names, image tags, hostnames) lives in `environments/<env>/terraform.tfvars` and is committed to the repo. No setup needed here.
 
-   Non-secret ops config (operator IPs, alert recipients, Teams ids) lives in a gitignored `.env.<env>` file. Secrets are not put there — `terraw` pulls those from `ismd-kv-<env>` per `.terraw-vault-map`:
-   ```bash
-   # bash
-   cp .env.example .env.dev
-   ```
-   ```powershell
-   # PowerShell
-   Copy-Item .env.example .env.dev
-   ```
-   Fill in values in `.env.dev`.
+   Secrets and operator settings come from `ismd-kv-<env>` per `.terraw-vault-map`, read with your own `az login`. You need an access policy for secrets on that vault. To override a value locally, put it in a gitignored `.env.<env>`.
 
 4. **Switch env via the wrapper**:
 
@@ -371,7 +362,7 @@ All environments use dedicated D4 workload profiles with VNet integration for co
    .\terraw.ps1 switch dev
    ```
 
-   `switch` exports all `TF_VAR_*` from `.env.<env>`, resolves the mapped secrets from Key Vault, runs `terraform workspace select <env>`, and persists the env name in `.terraw-env` so subsequent `plan`/`apply` auto-inject `-var-file=environments/<env>/terraform.tfvars` and re-load secrets.
+   `switch` loads `.env.<env>` if it exists, resolves the mapped values from Key Vault, runs `terraform workspace select <env>`, and persists the env name in `.terraw-env` so subsequent `plan`/`apply` auto-inject `-var-file=environments/<env>/terraform.tfvars` and re-load secrets.
 
    In CI, secrets are injected automatically from GitHub Actions secrets — `terraw` is not used.
 
