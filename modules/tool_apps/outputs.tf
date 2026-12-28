@@ -113,3 +113,8 @@ output "keycloak_caais_redirect_uri" {
   value       = local.keycloak_issuer_host != "" ? "https://${local.keycloak_issuer_host}${local.tool_base_path}/auth/realms/${var.keycloak_realm}/broker/caais/endpoint" : null
 }
 
+
+output "fuseki_backup_kv_identity_principal_id" {
+  description = "Principal (object) id of the Fuseki backup job's KV identity. Null unless enable_fuseki_backups."
+  value       = length(azurerm_user_assigned_identity.fuseki_backup_kv) > 0 ? azurerm_user_assigned_identity.fuseki_backup_kv[0].principal_id : null
+}

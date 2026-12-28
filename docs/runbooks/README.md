@@ -47,6 +47,7 @@ Known correction already applied:
 | `al-dia-fuseki-auth-failure-{env}` | [fuseki-auth-failure.md](fuseki-auth-failure.md) |
 | `al-dia-fuseki-lock-stuck-{env}` | [fuseki-lock-stuck.md](fuseki-lock-stuck.md) |
 | `al-dia-postgres-backup-missing-{env}` | [postgres-backup-missing.md](postgres-backup-missing.md) |
+| `al-dia-fuseki-backup-failed-{env}` | [fuseki-backup-failed.md](fuseki-backup-failed.md) |
 
 ## Procedures
 
