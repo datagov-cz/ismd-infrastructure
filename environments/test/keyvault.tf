@@ -107,6 +107,16 @@ resource "azurerm_key_vault_access_policy" "tool_keycloak" {
   secret_permissions = ["Get", "List"]
 }
 
+resource "azurerm_key_vault_access_policy" "fuseki_backup" {
+  count = var.deploy_tool_apps && var.tool_fuseki_password_kv_secret_id != "" ? 1 : 0
+
+  key_vault_id = azurerm_key_vault.env.id
+  tenant_id    = data.azurerm_client_config.current.tenant_id
+  object_id    = module.tool_apps[0].fuseki_backup_kv_identity_principal_id
+
+  secret_permissions = ["Get"]
+}
+
 resource "azurerm_key_vault_access_policy" "pg_backup" {
   count = var.deploy_tool_apps ? 1 : 0
 

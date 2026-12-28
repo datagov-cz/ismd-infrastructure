@@ -10,6 +10,8 @@ module "shared" {
   tool_subnet_address_prefix             = "10.3.4.0/23"
   private_endpoint_subnet_address_prefix = "10.3.6.0/24"
 
+  enable_egress_nsg = true
+
   dedicated_workload_profile = true
 }
 
@@ -151,6 +153,8 @@ module "tool_apps" {
   fuseki_password_kv_secret_id = var.tool_fuseki_password_kv_secret_id
   fuseki_auth_enforced         = var.tool_fuseki_auth_enforced
 
+  enable_fuseki_backups = true
+
   postgres_server_id = module.postgres[0].server_id
   postgres_fqdn      = module.postgres[0].fqdn
 
@@ -263,6 +267,8 @@ module "monitoring" {
   enable_fuseki_lock_alert = true
 
   enable_postgres_backup_alert = var.deploy_tool_apps
+
+  enable_fuseki_backup_alert = var.deploy_tool_apps
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   application_insights_id          = module.shared.app_insights_id
