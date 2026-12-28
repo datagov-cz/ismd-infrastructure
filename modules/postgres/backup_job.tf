@@ -8,7 +8,7 @@ locals {
 
   # The admin login is a member of every per-app role, so it can dump every database.
   backup_dump_script = <<-SCRIPT
-    set -eu
+    set -euo pipefail
     mkdir -p /dumps
     for db in $DATABASES; do
       echo "dumping $db"
@@ -24,7 +24,7 @@ locals {
     az storage blob upload-batch --destination weekly --source /dumps \
       --account-name "$ACCOUNT" --account-key "$STORAGE_KEY" --overwrite false --output none
     echo "uploaded to weekly"
-    if [ "$(date -u +%d)" = "01" ]; then
+    if [ "$(date -u +%d)" -le 7 ]; then
       az storage blob upload-batch --destination monthly --source /dumps \
         --account-name "$ACCOUNT" --account-key "$STORAGE_KEY" --overwrite false --output none
       echo "uploaded to monthly"
@@ -100,7 +100,7 @@ resource "azurerm_container_app_job" "backup" {
       image   = "postgres:16"
       cpu     = 0.5
       memory  = "1Gi"
-      command = ["/bin/sh", "-c"]
+      command = ["/bin/bash", "-c"]
       args    = [local.backup_dump_script]
 
       env {

@@ -158,6 +158,12 @@ variable "enable_fuseki_lock_alert" {
   default     = false
 }
 
+variable "enable_postgres_backup_alert" {
+  description = "Create the alert on the Postgres logical-backup job uploading nothing for its weekly run."
+  type        = bool
+  default     = false
+}
+
 variable "suppress_notifications" {
   description = "Suppress notifications for every alert in resource_group_name except al-dia-service-health. Requires enable_notification_switch."
   type        = bool
