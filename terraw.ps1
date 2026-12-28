@@ -57,9 +57,13 @@ function Get-CurrentEnv {
 function Import-EnvFile {
     param([string]$EnvName)
     $envFile = Join-Path $ScriptDir ".env.$EnvName"
-    if (-not (Test-Path $envFile)) {
-        Write-Error "[terraw] ERROR: $envFile not found"
+    if (-not (Test-KnownEnv $EnvName)) {
+        Write-Host "[terraw] ERROR: unknown env '$EnvName' (no environments/$EnvName/terraform.tfvars)"
         return $false
+    }
+    if (-not (Test-Path $envFile)) {
+        Write-Host "[terraw] no .env.$EnvName, using Key Vault values only"
+        return $true
     }
     $count = 0
     Get-Content $envFile | ForEach-Object {
@@ -324,11 +328,11 @@ function Write-CheckoutBanner {
     Write-Host "[terraw] checkout: $(Split-Path -Leaf $top) @ $branch ($dirty uncommitted)"
 }
 
-# An env name is anything with a .env.<name> next to this script - so "plan dev"
+# An env name is anything with an environments/<name>/terraform.tfvars - so "plan dev"
 # switches, while "apply tfplan" (a saved plan file) still passes through.
 function Test-KnownEnv {
     param([string]$Name)
-    return ($Name -cmatch '^[a-z0-9-]+$') -and (Test-Path (Join-Path $ScriptDir ".env.$Name"))
+    return ($Name -cmatch '^[a-z0-9-]+$') -and (Test-Path (Join-Path $ScriptDir "environments/$Name/terraform.tfvars"))
 }
 
 # The persisting half of 'switch', for "plan <env>" / "apply <env>". Env vars and
@@ -498,7 +502,7 @@ switch ($Command) {
         $display = if ($envName) { $envName } else { '<unset>' }
         Write-Host @"
 Usage:
-  .\terraw.ps1 switch <env>     Persist <env> + load .env.<env> + select workspace
+  .\terraw.ps1 switch <env>     Persist <env> + load .env.<env> if present + select workspace
   .\terraw.ps1 env              Show current env + tfvars resolution
   .\terraw.ps1 plan|apply|...   terraform with auto-injected -var-file
   .\terraw.ps1 plan <env> ...   switch to <env> first, then plan (same for apply etc.)

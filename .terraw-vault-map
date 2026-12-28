@@ -22,3 +22,8 @@ TF_VAR_tool_postgres_password=postgres-password
 
 # Keycloak admin password — used by the keycloak-config provider against the admin API.
 TF_VAR_tool_keycloak_admin_password=keycloak-admin-password
+TF_VAR_paging_email_recipients=paging-email-recipients
+TF_VAR_teams_group_id=teams-group-id
+TF_VAR_teams_channel_id=teams-channel-id
+TF_VAR_admin_allowed_ips=admin-allowed-ips
+TF_VAR_keyvault_operator_object_ids=keyvault-operator-object-ids

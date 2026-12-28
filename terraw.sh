@@ -41,9 +41,13 @@ current_env() {
 load_env_file() {
     local env="$1"
     local env_file="$SCRIPT_DIR/.env.$env"
-    if [ ! -f "$env_file" ]; then
-        echo "[terraw] ERROR: $env_file not found" >&2
+    if ! known_env "$env"; then
+        echo "[terraw] ERROR: unknown env '$env' (no environments/$env/terraform.tfvars)" >&2
         return 1
+    fi
+    if [ ! -f "$env_file" ]; then
+        echo "[terraw] no .env.$env, using Key Vault values only" >&2
+        return 0
     fi
     local count=0
     # `|| [ -n "$name" ]` processes a final line that lacks a trailing newline,
@@ -296,10 +300,10 @@ checkout_banner() {
     echo "[terraw] checkout: $(basename "$top") @ ${branch:-<detached>} ($dirty uncommitted)" >&2
 }
 
-# An env name is anything with a .env.<name> next to this script — so "plan dev"
+# An env name is anything with an environments/<name>/terraform.tfvars — so "plan dev"
 # switches, while "apply tfplan" (a saved plan file) still passes through.
 known_env() {
-    [[ "$1" =~ ^[a-z0-9-]+$ ]] && [ -f "$SCRIPT_DIR/.env.$1" ]
+    [[ "$1" =~ ^[a-z0-9-]+$ ]] && [ -f "$SCRIPT_DIR/environments/$1/terraform.tfvars" ]
 }
 
 # The persisting half of 'switch', for "plan <env>" / "apply <env>". Env vars and
@@ -481,7 +485,7 @@ case "$cmd" in
         env="$(current_env)"
         cat <<EOF
 Usage:
-  ./terraw.sh switch <env>     Persist <env> + load .env.<env> + select workspace
+  ./terraw.sh switch <env>     Persist <env> + load .env.<env> if present + select workspace
   ./terraw.sh env              Show current env + tfvars resolution
   ./terraw.sh plan|apply|...   terraform with auto-injected -var-file
   ./terraw.sh plan <env> ...   switch to <env> first, then plan (same for apply etc.)
