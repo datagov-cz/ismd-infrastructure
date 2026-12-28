@@ -79,6 +79,10 @@ resource "azurerm_container_app" "backend" {
         value = local.validation_settings_json
       }
       env {
+        name  = "CONVERSION_URL_ALLOWED_SOURCES"
+        value = join(",", var.url_allowed_sources)
+      }
+      env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
         secret_name = "app-insights-connection-string"
       }

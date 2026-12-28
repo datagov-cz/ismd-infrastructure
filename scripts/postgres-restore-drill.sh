@@ -15,7 +15,7 @@
 #   suppress on|off            dev alert notifications, apr-dia-env-off-dev
 #   backup                     run the backup job once, wait, list today's dumps
 #   snapshot                   snapshot the Fuseki share. Refused while Fuseki has replicas
-#   reconciler <label>         run the reconciler. Prompts for your login, run it in your own terminal
+#   reconciler <label>         run the reconciler. Prompts for an access token, run it in your own terminal
 #   reconciler-diff <a> <b>    compare two saved reports
 #
 # Needs az, openssl, pg tools 16+ and jq. With Windows binaries under WSL, set PSQL, PG_RESTORE and
@@ -391,22 +391,17 @@ snapshot() {
 reconciler() {
   local label=${1:-}
   [ -n "$label" ] || die "reconciler <label>"
-  [ -t 0 ] || die "run this in your own terminal, it asks for your login"
+  [ -t 0 ] || die "run this in your own terminal, it asks for an access token"
   command -v jq > /dev/null || die "jq is needed"
-  local user pass token
-  read -r -p "Keycloak username (realm ismd, ADMIN role): " user
-  read -r -s -p "Password: " pass; echo
-  # Stdin, not arguments: arguments are visible in the process list.
-  token=$(printf %s "$pass" | curl -sS --fail-with-body "$API/auth/realms/ismd/protocol/openid-connect/token" \
-    --data-urlencode "grant_type=password" --data-urlencode "client_id=ismd-app" \
-    --data-urlencode "username=$user" --data-urlencode "password@-" | jq -r .access_token)
-  unset pass
-  [ -n "$token" ] && [ "$token" != null ] || die "no token. Check the login and that direct grants work for this user."
+  local token
+  echo "Log in to the tool as an ADMIN, open $API/api/auth/session and copy the accessToken value."
+  read -r -s -p "Access token: " token; echo
+  [[ "$token" =~ ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]] || die "that is not an access token"
   mkdir -p "$WORK"
   local out="$WORK/reconciler-$label.json" code
   code=$(printf 'Authorization: Bearer %s\n' "$token" | curl -sS -X POST -H @- -o "$out" -w '%{http_code}' --max-time 300 "$API/be/api/admin/reconciler/run")
   unset token
-  [ "$code" = 200 ] || die "reconciler returned HTTP $code. 403 means this user lacks ADMIN."
+  [ "$code" = 200 ] || die "reconciler returned HTTP $code. 401 means the token expired, copy a fresh one. 403 means this user lacks ADMIN."
   jq '.data | {totalMismatches, ownedRdfConceptsScanned, pgConceptsScanned, graphsScanned, countsByCategory}' "$out"
   echo "saved: $out"
 }

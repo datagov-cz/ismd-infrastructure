@@ -12,6 +12,8 @@ module "shared" {
   log_analytics_daily_cap_gb = 1
 
   dedicated_workload_profile = false
+
+  enable_egress_nsg = true
 }
 
 module "validator_apps" {
@@ -48,6 +50,7 @@ module "validator_apps" {
 
   validation_rules                   = var.validator_validation_rules
   enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+  url_allowed_sources                = var.validator_url_allowed_sources
   spring_profile                     = var.validator_spring_profile
 
   enable_app_insights_agent = true
@@ -289,6 +292,8 @@ module "monitoring" {
   enable_fuseki_auth_alert = true
 
   enable_fuseki_lock_alert = true
+
+  enable_postgres_backup_alert = var.deploy_tool_apps
 
   enable_fuseki_backup_alert = var.deploy_tool_apps
 

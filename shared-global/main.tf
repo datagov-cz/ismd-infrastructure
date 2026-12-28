@@ -55,6 +55,9 @@ module "shared_global" {
   # Per end user (the rule groups by the X-Forwarded-For client IP). Heavy legitimate users peak near
   # 400 requests/min and the SPA's first load is bursty, so lowering this blocks real users.
   waf_rate_limit_threshold = 600
+
+  keycloak_admin_ips                = var.keycloak_admin_ips
+  keycloak_admin_log_only_hostnames = [var.test_hostname, var.prod_hostname]
 }
 
 output "resource_group_name" {

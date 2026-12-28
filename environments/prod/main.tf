@@ -42,6 +42,7 @@ module "validator_apps" {
 
   validation_rules                   = var.validator_validation_rules
   enable_ontology_violation_download = var.validator_enable_ontology_violation_download
+  url_allowed_sources                = var.validator_url_allowed_sources
   spring_profile                     = var.validator_spring_profile
 
   backend_app_insights_kv_secret_id         = var.validator_backend_app_insights_kv_secret_id
@@ -260,6 +261,8 @@ module "monitoring" {
 
   enable_fuseki_auth_alert = true
   enable_fuseki_lock_alert = true
+
+  enable_postgres_backup_alert = var.deploy_tool_apps
 
   log_analytics_workspace_id       = module.shared.shared_log_analytics_workspace_id
   application_insights_id          = module.shared.app_insights_id

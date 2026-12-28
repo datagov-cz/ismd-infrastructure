@@ -158,6 +158,10 @@ variable "enable_fuseki_lock_alert" {
   default     = false
 }
 
+variable "enable_postgres_backup_alert" {
+  description = "Create the alert on the Postgres logical-backup job uploading nothing for its weekly run."
+}
+
 variable "enable_fuseki_backup_alert" {
   description = "Create the alert on the Fuseki dump job failing, or no upload or skip in 26 hours."
   type        = bool

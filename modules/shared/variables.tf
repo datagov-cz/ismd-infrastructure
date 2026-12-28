@@ -78,3 +78,9 @@ variable "app_insights_daily_cap_gb" {
   type        = number
   default     = 0.5
 }
+
+variable "enable_egress_nsg" {
+  description = "Limit outbound traffic from the app subnet with an NSG."
+  type        = bool
+  default     = false
+}
