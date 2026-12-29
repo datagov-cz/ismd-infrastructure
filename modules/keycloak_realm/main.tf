@@ -50,10 +50,34 @@ resource "keycloak_realm" "ismd" {
     }
   }
 
+  security_defenses {
+    brute_force_detection {
+      permanent_lockout                = false
+      max_login_failures               = 10
+      wait_increment_seconds           = 60
+      max_failure_wait_seconds         = 900
+      failure_reset_time_seconds       = 43200
+      quick_login_check_milli_seconds  = 1000
+      minimum_quick_login_wait_seconds = 60
+    }
+  }
+
   # Changing the realm name destroys and recreates the realm and drops users.
   lifecycle {
     prevent_destroy = true
   }
+}
+
+resource "keycloak_realm_events" "ismd" {
+  realm_id = keycloak_realm.ismd.id
+
+  events_enabled    = true
+  events_expiration = 2592000
+
+  admin_events_enabled         = true
+  admin_events_details_enabled = false
+
+  events_listeners = ["jboss-logging"]
 }
 
 resource "keycloak_role" "user" {

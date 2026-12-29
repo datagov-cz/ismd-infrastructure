@@ -22,7 +22,7 @@ resource "keycloak_openid_client" "security_admin_console" {
   direct_access_grants_enabled = false
   service_accounts_enabled     = false
   pkce_code_challenge_method   = "S256"
-  full_scope_allowed           = false
+  full_scope_allowed           = true
   frontchannel_logout_enabled  = false
   consent_required             = false
 
