@@ -115,6 +115,10 @@ resource "azurerm_container_app" "backend" {
         value = var.nkod_sparql_endpoint
       }
       env {
+        name  = "NKOD_SPARQL_CIRCUITBREAKER_COOLDOWNMS"
+        value = "300000"
+      }
+      env {
         name  = "VALIDATION_SERVICE_URL"
         value = "http://${var.validator_backend_app_name}/validujeme"
       }

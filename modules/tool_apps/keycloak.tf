@@ -5,6 +5,8 @@ locals {
   # Falling back to app_gateway_hostname would break direct admin console access.
   keycloak_hostname_effective = trimspace(var.keycloak_hostname)
 
+  keycloak_hostname_value = var.keycloak_hostname_as_url && local.keycloak_hostname_effective != "" ? "https://${local.keycloak_hostname_effective}${local.tool_base_path}/auth" : local.keycloak_hostname_effective
+
   keycloak_issuer_host = local.keycloak_hostname_effective != "" ? local.keycloak_hostname_effective : local.keycloak_fqdn
   keycloak_issuer_uri  = var.keycloak_issuer_uri != "" ? var.keycloak_issuer_uri : (var.deploy_keycloak ? "https://${local.keycloak_issuer_host}${local.tool_base_path}/auth/realms/${var.keycloak_realm}" : "")
 
@@ -63,7 +65,8 @@ resource "azurerm_container_app" "keycloak" {
         "--http-port=8080",
         "--proxy-headers=forwarded"
         ], local.keycloak_hostname_effective == "" ? [] : [
-        "--hostname=${local.keycloak_hostname_effective}",
+        "--hostname=${local.keycloak_hostname_value}"
+        ], local.keycloak_hostname_effective == "" || var.keycloak_hostname_as_url ? [] : [
         "--hostname-admin=${local.keycloak_hostname_effective}"
       ])
 
@@ -91,11 +94,14 @@ resource "azurerm_container_app" "keycloak" {
 
       env {
         name  = "KC_HOSTNAME"
-        value = local.keycloak_hostname_effective
+        value = local.keycloak_hostname_value
       }
-      env {
-        name  = "KC_HOSTNAME_ADMIN"
-        value = local.keycloak_hostname_effective
+      dynamic "env" {
+        for_each = var.keycloak_hostname_as_url ? [] : [1]
+        content {
+          name  = "KC_HOSTNAME_ADMIN"
+          value = local.keycloak_hostname_effective
+        }
       }
 
       env {

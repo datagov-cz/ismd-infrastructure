@@ -182,12 +182,15 @@ module "tool_apps" {
 
   site_status = var.tool_site_status
 
-  deploy_keycloak      = var.tool_deploy_keycloak
-  keycloak_image       = var.tool_keycloak_image
-  keycloak_image_tag   = var.tool_keycloak_image_tag
-  keycloak_app_name    = var.tool_keycloak_app_name
-  keycloak_admin_user  = var.tool_keycloak_admin_user
-  keycloak_hostname    = var.tool_keycloak_hostname
+  deploy_keycloak     = var.tool_deploy_keycloak
+  keycloak_image      = var.tool_keycloak_image
+  keycloak_image_tag  = var.tool_keycloak_image_tag
+  keycloak_app_name   = var.tool_keycloak_app_name
+  keycloak_admin_user = var.tool_keycloak_admin_user
+  keycloak_hostname   = var.tool_keycloak_hostname
+
+  keycloak_hostname_as_url = true
+
   keycloak_realm       = var.tool_keycloak_realm
   keycloak_issuer_uri  = var.tool_keycloak_issuer_uri
   keycloak_client_id   = var.tool_keycloak_client_id

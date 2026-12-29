@@ -208,3 +208,9 @@ variable "min_replicas" {
   type        = number
   default     = 1
 }
+
+variable "keycloak_hostname_as_url" {
+  description = "Pass Keycloak its hostname as a full URL. Required by Keycloak 26, rejected by 24, so set it together with the image."
+  type        = bool
+  default     = false
+}
