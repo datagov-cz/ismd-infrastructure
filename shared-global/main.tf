@@ -56,8 +56,7 @@ module "shared_global" {
   # 400 requests/min and the SPA's first load is bursty, so lowering this blocks real users.
   waf_rate_limit_threshold = 600
 
-  keycloak_admin_ips                = var.keycloak_admin_ips
-  keycloak_admin_log_only_hostnames = [var.test_hostname, var.prod_hostname]
+  keycloak_admin_ips = var.keycloak_admin_ips
 }
 
 output "resource_group_name" {
