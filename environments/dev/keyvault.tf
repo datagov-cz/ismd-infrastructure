@@ -26,6 +26,16 @@ resource "azurerm_key_vault" "env" {
   depends_on = [module.shared]
 }
 
+resource "azurerm_monitor_diagnostic_setting" "keyvault" {
+  name                       = "diag-keyvault-${var.environment}"
+  target_resource_id         = azurerm_key_vault.env.id
+  log_analytics_workspace_id = module.shared.shared_log_analytics_workspace_id
+
+  enabled_log {
+    category = "AuditEvent"
+  }
+}
+
 # Operator object ids come from the gitignored .env.<env>; never commit personal principal ids.
 resource "azurerm_key_vault_access_policy" "operators" {
   for_each = toset(var.keyvault_operator_object_ids)

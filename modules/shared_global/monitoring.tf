@@ -41,6 +41,20 @@ resource "azurerm_storage_management_policy" "monitoring" {
   }
 
   rule {
+    name    = "keyvault-audit-logs-90d"
+    enabled = true
+    filters {
+      prefix_match = ["insights-logs-auditevent/"]
+      blob_types   = ["blockBlob"]
+    }
+    actions {
+      base_blob {
+        delete_after_days_since_modification_greater_than = 90
+      }
+    }
+  }
+
+  rule {
     name    = "appgw-firewall-logs-90d"
     enabled = true
     filters {
@@ -66,5 +80,15 @@ resource "azurerm_monitor_diagnostic_setting" "appgw_access" {
 
   enabled_log {
     category = "ApplicationGatewayFirewallLog"
+  }
+}
+
+resource "azurerm_monitor_diagnostic_setting" "keyvault" {
+  name               = "diag-keyvault-to-storage"
+  target_resource_id = azurerm_key_vault.global.id
+  storage_account_id = azurerm_storage_account.monitoring.id
+
+  enabled_log {
+    category = "AuditEvent"
   }
 }
