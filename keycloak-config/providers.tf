@@ -6,7 +6,7 @@ terraform {
       source = "keycloak/keycloak"
       # Pinned exactly: 5.8.0 sends the `bruteForceStrategy` realm field, which Keycloak 24.0.2 rejects (400 on any realm update).
       # Bump only together with the Keycloak image.
-      version = "5.7.0"
+      version = "5.12.0"
     }
     azurerm = {
       source  = "hashicorp/azurerm"
