@@ -1,12 +1,13 @@
-variable "environment" {
-  description = "Environment name (dev, test, prod). Note: current gateway config is environment-specific; run this stack for one environment at a time."
-  type        = string
-}
-
 variable "location" {
   description = "Azure region"
   type        = string
   default     = "germanywestcentral"
+}
+
+variable "keyvault_operator_object_ids" {
+  description = "Entra object ids granted data-plane secret management on the global Key Vault, so operators can seed/rotate secret values via CLI. Set via TF_VAR_keyvault_operator_object_ids in the gitignored shared-global env file."
+  type        = list(string)
+  default     = []
 }
 
 variable "frontend_app_name" {
@@ -22,7 +23,7 @@ variable "backend_app_name" {
 }
 
 variable "container_app_environment_domain" {
-  description = "DEPRECATED: Use container_app_environment_domain_dev/test/prod instead"
+  description = "Default domain of the DEV Container Apps environment when container_app_environment_domain_dev is unset."
   type        = string
   default     = ""
 }
@@ -45,7 +46,6 @@ variable "container_app_environment_domain_prod" {
   default     = ""
 }
 
-# Optional explicit DEV FQDNs (used to preserve DEV pools when applying other environments)
 variable "frontend_fqdn" {
   description = "Frontend FQDN for DEV"
   type        = string
@@ -76,7 +76,6 @@ variable "prod_hostname" {
   default     = ""
 }
 
-# Optional explicit FQDNs for TEST/PROD if known
 variable "frontend_fqdn_test" {
   description = "Frontend FQDN for TEST"
   type        = string
@@ -99,4 +98,15 @@ variable "backend_fqdn_prod" {
   description = "Backend FQDN for PROD"
   type        = string
   default     = ""
+}
+
+# No default on purpose: a bare plan fails instead of silently switching dev on or off.
+variable "dev_enabled" {
+  description = "Dev on/off switch: false empties the four dev backend pools on the shared App Gateway."
+  type        = bool
+}
+
+variable "keycloak_admin_ips" {
+  description = "Public IPv4 addresses allowed to reach the Keycloak admin side. Set via TF_VAR_keycloak_admin_ips; never commit the addresses."
+  type        = list(string)
 }

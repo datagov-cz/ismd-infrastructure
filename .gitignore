@@ -8,12 +8,46 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
-*.tfvars
+
+# Lock files: commit only the real root locks (., shared-global, keycloak-config).
+# environments/* are child modules (sourced via ./environments/<env>) — their lock
+# files are vestigial and unused, so keep them out of the repo.
+environments/*/.terraform.lock.hcl
+terraform.tfvars
+!environments/*/terraform.tfvars
+# shared-global/terraform.tfvars holds no secrets (public DNS names + Container
+# Apps environment domains) and IS load-bearing: without it the App Gateway
+# backend pools and listener host names plan to empty, for all three
+# environments, under a "0 to destroy" headline. Keep it committed.
+!shared-global/terraform.tfvars
+
+# Terraform plan output (human-readable, for local review only)
+plan.*.txt
+
+# Binary plan files. `*.tfplan` above misses the names terraw.sh produces
+# (`tfplan.bin`, `tfplan-<env>`), so match the prefix directly.
+tfplan
+tfplan*
+
+# Raw log exports pulled during incident investigation (WAF/AppGW). These carry
+# client IPs and attack payloads — keep them local.
+fw.json
+
+# Planning / handover docs — kept locally for reference, not committed.
+# Operational runbooks (docs/runbooks/) and module READMEs ARE committed.
+docs/HANDOVER-monitoring.md
+docs/keycloak-smtp-plan.md
+docs/monitoring-plan.md
+docs/monitoring-overview.md
+docs/postgres-shared-move-plan.md
+docs/secrets-config-plan.md
 
 # Temporary and debug files
 *.log
 
 # Local environment files
 .env*
+
+!.env.example
 .env.local
-/load_env_vars.ps1
+.terraw-env

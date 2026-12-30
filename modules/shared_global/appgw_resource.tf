@@ -1,19 +1,16 @@
-# Application Gateway Main Resource
-# This file contains the Application Gateway resource with dynamic blocks
-# Configuration data is loaded from:
-# - appgw_base_config.tf (base/static configuration)
-# - appgw_validator_config.tf (validator app configuration)
-# - appgw_tool_config.tf (tool app configuration - FUTURE)
-
 resource "azurerm_application_gateway" "appgw" {
   name                = "ismd-app-gateway"
   resource_group_name = azurerm_resource_group.shared_global.name
   location            = azurerm_resource_group.shared_global.location
-  enable_http2        = true
+  http2_enabled       = true
 
   lifecycle {
     prevent_destroy = true
   }
+
+  # The access policy references only a plain-string secret id, so without this edge the cert
+  # pull could be attempted before the identity has read access.
+  depends_on = [azurerm_key_vault_access_policy.appgw]
 
   identity {
     type = "UserAssigned"
@@ -23,14 +20,22 @@ resource "azurerm_application_gateway" "appgw" {
   }
 
   sku {
-    name = "Standard_v2"
-    tier = "Standard_v2"
+    name = "WAF_v2"
+    tier = "WAF_v2"
+  }
+
+  firewall_policy_id = azurerm_web_application_firewall_policy.appgw.id
+
+  # The default policy permits TLS 1.2 renegotiation, which App Insights Standard Web Test agents reject.
+  ssl_policy {
+    policy_type = "Predefined"
+    policy_name = "AppGwSslPolicy20220101"
   }
 
   zones = ["1", "2", "3"]
 
   autoscale_configuration {
-    min_capacity = 0
+    min_capacity = 1
     max_capacity = 10
   }
 
@@ -39,9 +44,6 @@ resource "azurerm_application_gateway" "appgw" {
     subnet_id = azurerm_subnet.appgw.id
   }
 
-  # ========================================
-  # Frontend Ports
-  # ========================================
   dynamic "frontend_port" {
     for_each = local.appgw_frontend_ports
     content {
@@ -50,9 +52,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Frontend IP Configurations
-  # ========================================
   dynamic "frontend_ip_configuration" {
     for_each = local.appgw_frontend_ip_configurations
     content {
@@ -61,9 +60,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # SSL Certificates
-  # ========================================
   dynamic "ssl_certificate" {
     for_each = local.appgw_ssl_certificates
     content {
@@ -72,22 +68,16 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Backend Address Pools
-  # ========================================
   dynamic "backend_address_pool" {
-    for_each = local.validator_backend_pools
+    for_each = concat(local.validator_backend_pools, local.tool_backend_pools)
     content {
       name  = backend_address_pool.value.name
-      fqdns = backend_address_pool.value.fqdns
+      fqdns = !var.dev_enabled && contains(local.dev_backend_pool_names, backend_address_pool.value.name) ? [] : backend_address_pool.value.fqdns
     }
   }
 
-  # ========================================
-  # Health Probes
-  # ========================================
   dynamic "probe" {
-    for_each = local.validator_probes
+    for_each = concat(local.validator_probes, local.tool_probes)
     content {
       name                                      = probe.value.name
       protocol                                  = probe.value.protocol
@@ -103,11 +93,8 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Backend HTTP Settings
-  # ========================================
   dynamic "backend_http_settings" {
-    for_each = local.validator_backend_http_settings
+    for_each = concat(local.validator_backend_http_settings, local.tool_backend_http_settings)
     content {
       name                                = backend_http_settings.value.name
       cookie_based_affinity               = backend_http_settings.value.cookie_based_affinity
@@ -116,13 +103,11 @@ resource "azurerm_application_gateway" "appgw" {
       request_timeout                     = backend_http_settings.value.request_timeout
       probe_name                          = backend_http_settings.value.probe_name
       pick_host_name_from_backend_address = backend_http_settings.value.pick_host_name_from_backend_address
+      host_name                           = try(backend_http_settings.value.host_name, null)
       path                                = backend_http_settings.value.path
     }
   }
 
-  # ========================================
-  # HTTP Listeners (default fallback listeners)
-  # ========================================
   dynamic "http_listener" {
     for_each = local.appgw_default_http_listeners
     content {
@@ -135,9 +120,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # HTTP Listeners (validator app - hostname-based)
-  # ========================================
   dynamic "http_listener" {
     for_each = local.validator_http_listeners_enabled
     content {
@@ -150,31 +132,88 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # URL Path Maps
-  # ========================================
+  dynamic "redirect_configuration" {
+    for_each = local.appgw_redirect_configurations
+    content {
+      name                 = redirect_configuration.value.name
+      redirect_type        = redirect_configuration.value.redirect_type
+      target_url           = redirect_configuration.value.target_url
+      target_listener_name = redirect_configuration.value.target_listener_name
+      include_path         = redirect_configuration.value.include_path
+      include_query_string = redirect_configuration.value.include_query_string
+    }
+  }
+
+  dynamic "rewrite_rule_set" {
+    for_each = local.tool_keycloak_rewrite_rule_sets
+    content {
+      name = rewrite_rule_set.value.name
+
+      rewrite_rule {
+        name          = "set-forwarded-headers"
+        rule_sequence = 1
+
+        request_header_configuration {
+          header_name  = "X-Forwarded-Proto"
+          header_value = "https"
+        }
+
+        request_header_configuration {
+          header_name  = "X-Forwarded-Host"
+          header_value = rewrite_rule_set.value.host_name
+        }
+
+        request_header_configuration {
+          header_name  = "X-Forwarded-Port"
+          header_value = "443"
+        }
+
+        request_header_configuration {
+          header_name  = "Forwarded"
+          header_value = "proto=https;host=${rewrite_rule_set.value.host_name}"
+        }
+
+        response_header_configuration {
+          header_name  = "X-AppGW-Rewrite"
+          header_value = "keycloak"
+        }
+
+        response_header_configuration {
+          header_name  = "X-AppGW-Forwarded-Proto"
+          header_value = "https"
+        }
+
+        response_header_configuration {
+          header_name  = "X-Frame-Options"
+          header_value = ""
+        }
+
+      }
+    }
+  }
+
   dynamic "url_path_map" {
     for_each = local.validator_url_path_maps
     content {
-      name                               = url_path_map.value.name
-      default_backend_address_pool_name  = url_path_map.value.default_backend_address_pool_name
-      default_backend_http_settings_name = url_path_map.value.default_backend_http_settings_name
+      name                                = url_path_map.value.name
+      default_backend_address_pool_name   = url_path_map.value.default_backend_address_pool_name
+      default_backend_http_settings_name  = url_path_map.value.default_backend_http_settings_name
+      default_redirect_configuration_name = try(url_path_map.value.default_redirect_configuration_name, null)
 
       dynamic "path_rule" {
         for_each = url_path_map.value.path_rules
         content {
-          name                       = path_rule.value.name
-          paths                      = path_rule.value.paths
-          backend_address_pool_name  = path_rule.value.backend_address_pool_name
-          backend_http_settings_name = path_rule.value.backend_http_settings_name
+          name                        = path_rule.value.name
+          paths                       = path_rule.value.paths
+          backend_address_pool_name   = try(path_rule.value.backend_address_pool_name, null)
+          backend_http_settings_name  = try(path_rule.value.backend_http_settings_name, null)
+          redirect_configuration_name = try(path_rule.value.redirect_configuration_name, null)
+          rewrite_rule_set_name       = try(path_rule.value.rewrite_rule_set_name, null)
         }
       }
     }
   }
 
-  # ========================================
-  # Request Routing Rules (default)
-  # ========================================
   dynamic "request_routing_rule" {
     for_each = local.appgw_default_routing_rules
     content {
@@ -186,9 +225,6 @@ resource "azurerm_application_gateway" "appgw" {
     }
   }
 
-  # ========================================
-  # Request Routing Rules (validator app)
-  # ========================================
   dynamic "request_routing_rule" {
     for_each = local.validator_request_routing_rules_enabled
     content {
@@ -198,6 +234,16 @@ resource "azurerm_application_gateway" "appgw" {
       url_path_map_name  = request_routing_rule.value.url_path_map_name
       priority           = request_routing_rule.value.priority
     }
+  }
+
+  custom_error_configuration {
+    status_code           = "HttpStatus502"
+    custom_error_page_url = "${azurerm_storage_account.error_pages.primary_web_endpoint}502.html"
+  }
+
+  custom_error_configuration {
+    status_code           = "HttpStatus403"
+    custom_error_page_url = "${azurerm_storage_account.error_pages.primary_web_endpoint}403.html"
   }
 
   tags = {

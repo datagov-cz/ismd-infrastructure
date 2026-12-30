@@ -1,14 +1,9 @@
-# Application Gateway Base Configuration
-# This file contains static/base configuration that applies to all apps
-
 locals {
-  # Base frontend ports
   appgw_frontend_ports = [
     { name = "port_80", port = 80 },
     { name = "port_443", port = 443 }
   ]
 
-  # Base frontend IP configurations
   appgw_frontend_ip_configurations = [
     {
       name                 = "appGwPublicFrontendIpIPv4"
@@ -20,7 +15,6 @@ locals {
     }
   ]
 
-  # SSL Certificates
   appgw_ssl_certificates = [
     {
       name                = "datagov-cz"
@@ -28,7 +22,6 @@ locals {
     }
   ]
 
-  # Default HTTP listeners (fallback to dev path map)
   appgw_default_http_listeners = [
     {
       name                           = "http-ipv4-listener"
@@ -48,21 +41,23 @@ locals {
     }
   ]
 
-  # Default request routing rules
+  # Priorities must stay higher (lower precedence) than the hostname-based rules.
   appgw_default_routing_rules = [
     {
       name               = "http-ipv4-rule"
       rule_type          = "PathBasedRouting"
       http_listener_name = "http-ipv4-listener"
       url_path_map_name  = "path-map-dev"
-      priority           = 100
+      priority           = 500
     },
     {
       name               = "http-ipv6-rule"
       rule_type          = "PathBasedRouting"
       http_listener_name = "http-ipv6-listener"
       url_path_map_name  = "path-map-dev"
-      priority           = 101
+      priority           = 501
     }
   ]
+
+  appgw_redirect_configurations = []
 }

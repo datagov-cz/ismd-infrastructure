@@ -1,4 +1,34 @@
-# Backend Container App for Validator
+locals {
+  base_origins = compact([
+    var.app_gateway_hostname != "" ? "http://${var.app_gateway_hostname}" : "",
+    var.app_gateway_hostname != "" ? "https://${var.app_gateway_hostname}" : "",
+    var.app_gateway_public_ip != "" ? "http://${var.app_gateway_public_ip}" : "",
+    var.app_gateway_public_ip != "" ? "https://${var.app_gateway_public_ip}" : ""
+  ])
+  all_origins = concat(local.base_origins, var.additional_cors_origins)
+
+  # The image ignores the PORT env var; ingress and probes must target the port Tomcat binds.
+  backend_port = var.backend_port
+
+  # Bracket keys: rule names contain dashes and Czech characters, which env var names can't express.
+  validation_settings_json = jsonencode(merge(
+    { "validation.rules.enable-ontology-violation-download" = var.enable_ontology_violation_download },
+    { for rule, enabled in var.validation_rules : "validation.rules.enabled[${rule}]" => enabled }
+  ))
+}
+
+resource "azurerm_user_assigned_identity" "backend_kv" {
+  name                = "${var.backend_app_name}-kv-${var.environment}"
+  resource_group_name = var.resource_group_name
+  location            = var.location
+
+  tags = {
+    Environment = var.environment
+    Application = "Validator"
+    Component   = "Backend-KV"
+    ManagedBy   = "Terraform"
+  }
+}
 
 resource "azurerm_container_app" "backend" {
   name                         = "${var.backend_app_name}-${var.environment}"
@@ -6,39 +36,26 @@ resource "azurerm_container_app" "backend" {
   resource_group_name          = var.resource_group_name
   revision_mode                = "Single"
 
-  # Set workload profile name based on environment
-  # For Consumption profile, set to null
-  # For Dedicated profile, use the provided workload profile name
-  workload_profile_name = var.workload_profile_name == "Consumption" ? null : var.workload_profile_name
+  workload_profile_name = var.workload_profile_name
 
   identity {
-    type = "SystemAssigned"
+    type         = "SystemAssigned, UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.backend_kv.id]
   }
 
   ingress {
-    external_enabled = true
-    target_port      = 8080
+    external_enabled = false
+    target_port      = local.backend_port
     transport        = "auto"
 
     traffic_weight {
       latest_revision = true
       percentage      = 100
     }
-    allow_insecure_connections = true
-
-    # Restrict ingress to Application Gateway public IP (only when known)
-    dynamic "ip_security_restriction" {
-      for_each = var.app_gateway_public_ip != "" ? [var.app_gateway_public_ip] : []
-      content {
-        name             = "AllowAppGateway"
-        ip_address_range = "${ip_security_restriction.value}/32"
-        action           = "Allow"
-      }
-    }
   }
 
   template {
-    min_replicas = 1
+    min_replicas = var.backend_min_replicas
     container {
       name   = "ismd-validator-backend-${var.environment}"
       image  = "${var.backend_image}:${var.backend_image_tag}"
@@ -46,40 +63,78 @@ resource "azurerm_container_app" "backend" {
       memory = "1Gi"
 
       env {
-        name = "CORS_ALLOWED_ORIGINS"
-        # Support both HTTP and HTTPS for dual-protocol access
-        # Include both domain and IP for environments where both are used (e.g., DEV)
-        value = var.app_gateway_hostname != "" && var.app_gateway_public_ip != "" ? "http://${var.app_gateway_hostname},https://${var.app_gateway_hostname},http://${var.app_gateway_public_ip},https://${var.app_gateway_public_ip}" : var.app_gateway_hostname != "" ? "http://${var.app_gateway_hostname},https://${var.app_gateway_hostname}" : var.app_gateway_public_ip != "" ? "http://${var.app_gateway_public_ip},https://${var.app_gateway_public_ip}" : ""
+        name  = "CORS_ALLOWED_ORIGINS"
+        value = join(",", local.all_origins)
       }
       env {
         name  = "PORT"
-        value = "8080"
+        value = tostring(local.backend_port)
       }
-      # TODO: Change profile for production/test environments as needed
       env {
         name  = "SPRING_PROFILES_ACTIVE"
-        value = "localhost"
+        value = var.spring_profile
+      }
+      env {
+        name  = "SPRING_APPLICATION_JSON"
+        value = local.validation_settings_json
+      }
+      env {
+        name  = "CONVERSION_URL_ALLOWED_SOURCES"
+        value = join(",", var.url_allowed_sources)
+      }
+      env {
+        name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
+        secret_name = "app-insights-connection-string"
+      }
+      dynamic "env" {
+        for_each = var.enable_app_insights_agent ? [1] : []
+        content {
+          name  = "JAVA_TOOL_OPTIONS"
+          value = "-javaagent:/app/applicationinsights-agent.jar"
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_app_insights_agent ? [1] : []
+        content {
+          name  = "APPLICATIONINSIGHTS_ROLE_NAME"
+          value = "${var.backend_app_name}-${var.environment}"
+        }
+      }
+      dynamic "env" {
+        for_each = var.spring_profile == "localhost" ? [] : [1]
+        content {
+          name  = "SERVER_PORT"
+          value = tostring(local.backend_port)
+        }
       }
       liveness_probe {
-        transport = "HTTP"
-        port      = 8080
-        path      = "/actuator/health"
-        # Cost optimization: Longer intervals for dev environment
+        transport        = "HTTP"
+        port             = local.backend_port
+        path             = "/validujeme/actuator/health"
         interval_seconds = var.environment == "dev" ? 30 : 10
       }
       readiness_probe {
         transport        = "HTTP"
-        port             = 8080
-        path             = "/actuator/health"
+        port             = local.backend_port
+        path             = "/validujeme/actuator/health"
         interval_seconds = 10
       }
       startup_probe {
-        transport        = "HTTP"
-        port             = 8080
-        path             = "/actuator/health"
-        interval_seconds = 10
+        transport = "HTTP"
+        port      = local.backend_port
+        path      = "/validujeme/actuator/health"
+        # The 300s budget lets a cold JVM start finish; a tighter one restart-loops it after node maintenance.
+        interval_seconds        = 10
+        failure_count_threshold = 30
+        timeout                 = 5
       }
     }
+  }
+
+  secret {
+    name                = "app-insights-connection-string"
+    key_vault_secret_id = var.backend_app_insights_kv_secret_id
+    identity            = azurerm_user_assigned_identity.backend_kv.id
   }
 
   tags = {
