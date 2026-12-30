@@ -28,7 +28,8 @@ resource "azurerm_web_application_firewall_policy" "appgw" {
     mode    = var.waf_mode
 
     # The app accepts uploads up to 10 MB.
-    file_upload_limit_in_mb = 15
+    file_upload_limit_in_mb     = 15
+    max_request_body_size_in_kb = 2000
   }
 
   # Grouped by ClientAddrXFFHeader because all traffic arrives via the client's nginx proxy
